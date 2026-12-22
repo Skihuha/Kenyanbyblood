@@ -24,7 +24,7 @@ jobs:
       - run: npm run test:api
       - run: npm audit --omit=dev --audit-level=high
       - name: Secret scan
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --no-banner
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact --no-banner
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 25
