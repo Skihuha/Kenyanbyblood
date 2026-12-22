@@ -1,0 +1,91 @@
+# 08 Build phases
+
+Work top to bottom. A phase ends when every **Done when** line is true and shown. Each phase ends deployed to staging with a short demo for KBBF.
+
+Every phase also requires: `npm run check` green · new routes in the permission test · axe clean · screens checked at 390, 768 and 1440 px · English and Swahili on donor screens · six states on each screen.
+
+## Phase 0 · Accounts and answers (KBBF, starts now)
+- [ ] Make the repository private
+- [ ] Revoke the shared Supabase token; rotate the legacy JWT secret
+- [ ] Confirm who owns the Supabase organisation and Render account; add a second owner to each
+- [ ] Look at the Render service: what is deployed, why it does not answer, which region
+- [ ] Answer D1; send D2 to D4 to the medical advisor, D7 and D8 to the lawyer
+- [ ] Apply for the SMS sender name
+- [ ] Collect: logo SVG, original photos with consent, centre list, staff list, planning rates
+
+**Done when** the repository is private, secrets are rotated, and D1 is answered.
+
+## Phase 1 · Foundation and look
+- [ ] Monorepo, strict TypeScript, lint, Vitest, Playwright, CI, secret scan, `render.yaml`, `.env.example`
+- [ ] Fastify serving the React app, `/healthz`, `/readyz`, security headers, request IDs
+- [ ] Design tokens, fonts, photos, all buttons and patterns from 06; component gallery at `/_design` (not in production)
+- [ ] Home page (A1) with sample data; donor card, nurse screening, lab results and admin overview as static designs
+- [ ] i18n with a test that both languages have the same keys
+
+**Done when** staging answers; KBBF has approved the look beside the website; home passes Lighthouse 90+ for performance and accessibility on throttled 3G; no unreadable text pair remains.
+
+## Phase 2 · Database
+- [ ] Split `schema.sql` into migrations; run `schema.test.sql` on **Postgres 17** in CI
+- [ ] Remaining row-level security, column protection, `donor_api` functions, login roles
+- [ ] Switch off Supabase's automatic API
+- [ ] Typed queries, request context helper, error code mapping, seed
+
+**Done when** all checks pass on 17 as the restricted roles; a test tries every bag status pair (144) and only the listed ones succeed; each role's visible rows are tested; migrations run on an empty and on a seeded database; a request without context can read nothing.
+
+## Phase 3 · Sign-in, roles, messaging base
+- [ ] Sessions, lockout, authenticator, recovery codes, invitations, resets, phone codes, password re-check
+- [ ] Permission map and the every-route-every-role test
+- [ ] Portal layouts, role stripe, timeout warning, profile and device pages
+- [ ] Message queue and worker with a capture adapter; bell; live stream with polling fallback
+- [ ] Apply the Supabase settings in 05
+
+**Done when** each role signs in, lands correctly and is refused elsewhere; five failures lock for 15 minutes; idle limits tested with a fake clock; a KNBTS write returns 403 and is logged; a message is sent within 60 s of its event; stopping the worker mid-send neither loses nor doubles a message.
+
+## Phase 4 · Donor
+- [ ] A2 to A5, B1 to B7, PDFs, booking with slots and waitlist, eligibility rules
+- [ ] Account claim for walk-ins; consent records; data export
+
+**Done when** a new donor registers, books and shows a card on a phone in both languages; every WF-1 edge case has a test; 200 people booking the last 20 places yields exactly 20; the forbidden-word scan covers all donor output.
+
+## Phase 5 · Admin: drives and people
+- [ ] F2, F5, F6; centre import; staff invitations; first version of F1 and F9
+
+**Done when** an admin sets up a centre, invites a nurse, publishes a drive and sees it on the public site within 60 s; cancel and reschedule tell booked donors.
+
+## Phase 6 · Nurse, online then offline
+- [ ] C1 to C6 online; then offline pack, encrypted queue, sync, conflicts; scanning by camera and Bluetooth; install guide
+
+**Done when** a donor goes from check-in to saved bag in under 3 minutes; every WF-2 and WF-3 edge case has a test; the **airplane test** passes: 10 donors processed offline, browser closed and reopened, then synced once with nothing lost or doubled; two offline phones using one bag number produce one conflict for admin; scan answer under 500 ms; tried on a real low-cost Android and an iPhone.
+
+## Phase 7 · Handover and sub-regional centre
+- [ ] C7, C8, D1 to D6, F3 discrepancies
+
+**Done when** handover takes under 3 minutes; a missing, extra and swapped bag (same count) are each caught and alert admin within 2 minutes; held bags cannot be stored; all three resolutions work and are audited; the no-paper chain is complete for one full drive.
+
+## Phase 8 · Laboratory
+- [ ] E1 to E8, overrides (F10), type mismatch, quarantine release, disposal
+
+**Done when** all 729 combinations of six results with three outcomes give the right bag status; no route or role can clear a bag otherwise; wrong signer, inconclusive, expiry during testing and override recall are tested end to end; a rejected donor sees only the approved neutral words.
+
+## Phase 9 · Stock, oversight, reports
+- [ ] F1 complete with map and type wall, F4, F7, F8, G, H, KNBTS API and keys
+
+**Done when** a cleared bag appears in stock everywhere within 60 s; any bag traces from donor to result on one page; national totals equal a hand count of the seed; KNBTS keys cannot write; exports contain no personal data.
+
+## Phase 10 · Real messages and jobs
+- [ ] SMS and email adapters, delivery receipts, retries, caps; every job in 03
+
+**Done when** messages arrive on Safaricom, Airtel and Telkom phones; failures retry three times and then alert; each job is tested by moving the clock; the rejection message cannot be sent before its approval.
+
+## Phase 11 · Hardening
+- [ ] Load, security, accessibility and recovery work; independent penetration test; monitoring; runbooks (drive day, outage, breach, restore, lost device)
+
+**Done when** 500 simultaneous users stay under 2 s; the 5M-donor queries use their indexes; a restore is completed within 4 hours losing under 1 hour; no high finding is open; `/security-review` is clean.
+
+## Phase 12 · Pilot and launch
+- [ ] Two-hour training per role with a practice environment; one pilot drive with paper alongside; compare every bag; fix; second drive digital only; launch review
+
+**Launch gate:** D2 to D8 signed · legal items in 05 closed · backups proven · paper and digital agree on every bag · KBBF, medical advisor and KNBTS sign off.
+
+## If time runs short
+Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.
