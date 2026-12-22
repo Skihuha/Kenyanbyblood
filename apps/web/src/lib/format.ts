@@ -1,0 +1,18 @@
+import { addDays, daysBetween, nairobiDate } from '@kbbf/shared';
+import { getLang, t } from './i18n';
+const loc = () => (getLang() === 'sw' ? 'sw-KE' : 'en-KE'); const TZ = 'Africa/Nairobi';
+const at = (d: string | Date) => new Date(typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T09:00:00Z' : d);
+export const day = (d: string | Date) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(at(d));
+export const longDay = (d: string | Date) => new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(at(d));
+export const dayParts = (d: string) => ({ d: new Intl.DateTimeFormat(loc(), { day: 'numeric', timeZone: TZ }).format(at(d)), m: new Intl.DateTimeFormat(loc(), { month: 'short', timeZone: TZ }).format(at(d)) });
+export const time = (d: string | Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(d));
+export const stamp = (d: string | Date) => `${day(d)}, ${time(d)}`;
+export const monthName = (d: string | Date) => new Intl.DateTimeFormat(loc(), { month: 'short', timeZone: TZ }).format(at(d));
+export const hhmm = (s: string) => s.slice(0, 5);
+export const num = (n: number) => new Intl.NumberFormat('en-KE').format(n);
+export const today = () => nairobiDate();
+export const daysLeft = (d: string) => daysBetween(today(), d);
+export const inDays = (d: string) => { const n = daysLeft(d); return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : n > 1 ? t('In {n} days', { n }) : day(d); };
+export const ago = (d: string | Date) => { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+export const photo = (p: string | null | undefined, w: 480 | 1200 = 480) => `/img/${p || 'community'}-${w}.webp`;
+export { addDays };

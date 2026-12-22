@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/red-hat-display';
+@import '@fontsource-variable/red-hat-mono';
+@theme {
+  --font-sans: 'Red Hat Display Variable', system-ui, sans-serif; --font-mono: 'Red Hat Mono Variable', ui-monospace, monospace;
+  --color-red: #DC241F; --color-red-dark: #B01C19; --color-red-deep: #8A1C1A; --color-green: #006600; --color-green-dark: #004D00; --color-green-bright: #16A34A;
+  --color-ink: #111827; --color-body: #4B5563; --color-muted: #6B7280; --color-line: #E5E7EB; --color-mist: #F9FAFB;
+  --color-tint-red: #FCE9E9; --color-tint-green: #E6F0E6; --color-amber: #92400E; --color-tint-amber: #FFFBEB;
+  --shadow-soft: 0 1px 3px rgb(0 0 0 / .08), 0 6px 20px rgb(0 0 0 / .06); --shadow-lift: 0 4px 8px rgb(0 0 0 / .08), 0 16px 36px rgb(0 0 0 / .12);
+}
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-white font-sans text-body antialiased; line-height: 1.6; }
+  h1, h2, h3, h4 { @apply text-ink font-bold; line-height: 1.2; text-wrap: balance; }
+  button, a, [role=button], label:has(input) { touch-action: manipulation; } button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; border-radius: 4px; } .on-dark :focus-visible { outline-color: #fff; }
+  dialog::backdrop { background: rgb(0 0 0 / .6); backdrop-filter: blur(2px); } dialog { margin: auto; }
+  input, select, textarea { font-size: 16px; }
+  input[type=checkbox], input[type=radio] { accent-color: var(--color-red); }
+}
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8; }
+  .flag-wash { background: linear-gradient(100deg, rgb(0 102 0 / .7), rgb(255 255 255 / .3) 50%, rgb(220 36 31 / .7)), #fff; }
+  .red-wash { background: linear-gradient(135deg, #DC241F, #8A1C1A); }
+  .veil { background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .35) 55%, rgb(0 0 0 / .1)); }
+  .drops { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cpath d='M45 28c7 10 11 15 11 21a11 11 0 0 1-22 0c0-6 4-11 11-21z' fill='%23fff' fill-opacity='.06'/%3E%3C/svg%3E"); }
+  .squares { background-color: var(--color-mist); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Crect x='20' y='20' width='32' height='32' rx='4' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E"); }
+  .underline-draw { background: no-repeat center bottom / 100% .28em url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 10C50 3 140 2 197 8' fill='none' stroke='%23DC241F' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"); padding-bottom: .16em; }
+  .num { font-variant-numeric: tabular-nums; }
+  .card { @apply rounded-xl border border-line bg-white shadow-soft; }
+  .diagonal { clip-path: polygon(0 0, 100% 0, 100% 100%, 12% 100%); }
+  .in { @apply h-12 w-full rounded-md border border-gray-400 bg-white px-3.5 text-ink placeholder:text-gray-500 disabled:bg-gray-100; } .in:focus { outline: 2px solid var(--color-ink); outline-offset: 0; } textarea.in { @apply h-auto min-h-24 py-3; } .in[aria-invalid=true] { @apply border-2 border-red; }
+  .tbl { @apply w-full text-left text-[15px]; } .tbl th { @apply border-b-2 border-line px-3 py-2.5 text-sm font-semibold whitespace-nowrap text-body; } .tbl td { @apply border-b border-line px-3 py-3 align-middle text-ink; }
+}
+@keyframes wave { to { transform: translateX(-80px); } } .wave { animation: wave 5s linear infinite; }
+@keyframes pulse-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(3); opacity: 0; } } .pulse-ring { animation: pulse-ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes rise { from { transform: translateY(12px); } } .rise { animation: rise .45s ease-out; }
+@keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.08); } } .pop { animation: pop .5s ease-out; }
+@keyframes shimmer { to { background-position: -200% 0; } } .skeleton { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%) 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+@media print { header, nav, footer, .no-print { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }

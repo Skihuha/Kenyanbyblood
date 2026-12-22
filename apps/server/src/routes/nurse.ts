@@ -42,7 +42,10 @@ async function numberFor(tx: Tx, event: string) { const [n] = await tx`update bm
 /** Adds a known donor to the queue. A device working offline may have invented an ID for someone already booked, so the real one is returned. */
 async function join(c: C, donor_id: string, wanted: string, source: 'PRE_REGISTERED' | 'WALK_IN') {
   const { tx, p } = c, [q] = await tx`select * from bms.donor_queue_entries where event_id=${p.id} and donor_id=${donor_id} for update`;
-  if (q?.arrived_at) throw new Fail('IN_QUEUE', { queue_entry_id: q.queue_entry_id });
+  if (q?.arrived_at) { // the same person checked in on two devices without signal is one person, not a problem
+    if (c.req.headers['x-offline'] === '1') return { queue_entry_id: q.queue_entry_id, queue_number: q.queue_number, remap: { from: wanted, to: q.queue_entry_id } };
+    throw new Fail('IN_QUEUE', { queue_entry_id: q.queue_entry_id });
+  }
   const n = await numberFor(tx, p.id);
   if (q) { if (q.screening_status === 'WITHDRAWN') await tx`update bms.donor_queue_entries set screening_status='PENDING' where queue_entry_id=${q.queue_entry_id}`; await tx`update bms.donor_queue_entries set queue_number=${n}, arrived_at=now() where queue_entry_id=${q.queue_entry_id}`; }
   else await tx`insert into bms.donor_queue_entries(queue_entry_id,donor_id,event_id,source,queue_number,arrived_at) values (${wanted},${donor_id},${p.id},${source},${n},now())`;

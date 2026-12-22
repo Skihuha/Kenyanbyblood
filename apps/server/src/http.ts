@@ -50,7 +50,7 @@ export function limit(key: string, max: number, minutes = 15) {
 }
 
 /** Work done without signal that the server cannot accept. Both versions are kept and an administrator decides. */
-const CONFLICTS = new Set<ErrorCode>(['BAG_DUPLICATE', 'STATE', 'NOT_CLEARED', 'DRIVE_CLOSED', 'NOT_FOUND', 'BAG_UNKNOWN', 'HELD', 'LOCKED_RECORD', 'IN_QUEUE']);
+const RETRY = new Set<ErrorCode>(['UNAUTHENTICATED', 'MFA_NEEDED', 'REAUTH', 'RATE_LIMITED', 'SERVER', 'FORBIDDEN']); // everything else is final, so it is kept for a person to decide
 async function keepConflict(user: User, req: FastifyRequest, body: Row, code: ErrorCode, key: string) {
   const { id_number: _id, phone: _p, ...safe } = body ?? {};
   await withCtx('bms_staff', { ...user, ip: req.ip }, async (tx) => {
@@ -123,7 +123,7 @@ export async function mount(app: FastifyInstance) {
       } catch (e: any) {
         const f = translate(e);
         if (!f) { req.log.error({ reqId: req.id, code: e?.code, where: e?.routine, msg: env.prod ? undefined : e?.message, stack: env.prod ? String(e?.stack).split('\n').slice(1, 6) : e?.stack }, 'request failed'); return send(new Fail('SERVER')); }
-        if (user && write && req.headers['x-offline'] === '1' && CONFLICTS.has(f.code)) { await keepConflict(user, req, req.body as Row, f.code, key); f.extra = { ...f.extra, conflict: true }; }
+        if (user && write && req.headers['x-offline'] === '1' && !RETRY.has(f.code)) { await keepConflict(user, req, req.body as Row, f.code, key); f.extra = { ...f.extra, conflict: true }; }
         return send(f);
       }
     } });
