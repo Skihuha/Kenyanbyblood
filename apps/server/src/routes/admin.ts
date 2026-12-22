@@ -14,7 +14,7 @@ route({ method: 'GET', url: '/admin/overview', perm: 'admin.overview', handler: 
     today: await tx`select e.event_id, e.event_name, e.venue_name, e.county, e.status, e.target_bag_count, e.actual_bag_count, e.start_time, e.end_time, e.image_path,
         (select count(*)::int from bms.donor_queue_entries q where q.event_id=e.event_id and q.arrived_at is not null) as arrived, (select count(*)::int from bms.donor_queue_entries q where q.event_id=e.event_id and q.screening_status='PENDING' and q.arrived_at is not null) as waiting
       from bms.drive_events e where e.event_date=bms.today() and e.status in ('ACTIVE','COMPLETE') order by e.start_time`,
-    stages: await tx`select status, count(*)::int n from bms.blood_bags where status not in ('DISCARDED') group by 1`,
+    stages: await tx`select b.status, count(*)::int n from bms.blood_bags b left join bms.blood_inventory i using(bag_id) where b.status<>'DISCARDED' and (b.status<>'IN_INVENTORY' or i.status='AVAILABLE') group by 1`,
     alerts: { discrepancies: await tx`select discrepancy_id, kind, bag_id, payload->>'centre' as centre, raised_at from bms.discrepancies where status<>'RESOLVED' order by raised_at limit 20`,
       unsigned: await tx`select distinct b.bag_id from bms.lab_test_results r join bms.blood_bags b using(bag_id) where b.status='IN_TESTING' and r.is_current and not r.signed_off and r.recorded_at<now()-interval '24 hours' limit 20`,
       disposal: await tx`select bag_id from bms.blood_bags where status='REJECTED' and status_updated_at<now()-interval '48 hours' limit 20`,
@@ -52,8 +52,8 @@ route({ method: 'POST', url: '/admin/discrepancies/:id/resolve', perm: 'admin.di
 } });
 
 // ── Trace: donor to result on one page ──
-route({ method: 'GET', url: '/admin/bags', perm: 'admin.trace', handler: ({ tx, q }) => tx`select b.bag_id, b.blood_type, b.status, b.volume_ml, b.expiry_date, b.collection_time, e.event_name, c.name as centre from bms.blood_bags b join bms.drive_events e using(event_id) left join bms.centres c on c.centre_id=b.custody_centre_id
-  where (${q.q ?? ''}='' or b.bag_id like ${'%' + String(q.q ?? '').toUpperCase().replace(/[%_\\]/g, '') + '%'}) and (${q.status ?? ''}='' or b.status::text=${q.status ?? ''}) order by b.collection_time desc limit 200` });
+route({ method: 'GET', url: '/admin/bags', perm: 'admin.trace', handler: ({ tx, q }) => tx`select b.bag_id, b.blood_type, b.status, i.status as stock, b.volume_ml, b.expiry_date, b.collection_time, e.event_name, c.name as centre from bms.blood_bags b left join bms.blood_inventory i using(bag_id) join bms.drive_events e using(event_id) left join bms.centres c on c.centre_id=b.custody_centre_id
+  where (${q.q ?? ''}='' or b.bag_id like ${'%' + String(q.q ?? '').toUpperCase().replace(/[%_\\]/g, '') + '%'}) and (${q.status ?? ''}='' or (b.status::text=${q.status ?? ''} and (b.status<>'IN_INVENTORY' or i.status='AVAILABLE'))) order by b.collection_time desc limit 200` });
 route({ method: 'GET', url: '/admin/bags/:bag/trace', perm: 'admin.trace', handler: async ({ tx, p }) => {
   const [b] = await tx`select b.*, c.name as centre, d.donor_ref, d.donor_id, e.event_name, e.event_date, e.venue_name, e.county, u.full_name as nurse from bms.blood_bags b join bms.donors d using(donor_id) join bms.drive_events e using(event_id) join bms.users u on u.user_id=b.nurse_id left join bms.centres c on c.centre_id=b.custody_centre_id where bag_id=${String(p.bag).toUpperCase()}`; if (!b) throw new Fail('BAG_UNKNOWN');
   return { bag: b, check: (await tx`select f.*, u.full_name as nurse from bms.fitness_checks f join bms.users u on u.user_id=f.nurse_id where queue_entry_id=${b.queue_entry_id}`)[0] ?? null,

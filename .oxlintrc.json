@@ -1,0 +1,1 @@
+{ "rules": { "no-unused-expressions": ["error", { "allowShortCircuit": true, "allowTernary": true }] }, "ignorePatterns": ["dist", "**/dist/**"] }

@@ -1,0 +1,75 @@
+import { type Browser, type Page, expect, test } from '@playwright/test';
+/** One unit of blood, from a donor's first tap to the national stock, pressed through the real screens by every person involved. */
+test.describe.configure({ mode: 'serial' });
+const N = Date.now().toString().slice(-6), DRIVE = `Umoja Drive ${N}`, BAG = `UM-${N}-01`, BAG2 = `UM-${N}-02`, PHONE = `0711${N}`, ID = `4${N}1`;
+const as = async (b: Browser, who: string | null) => (await b.newContext(who ? { storageState: `e2e/.auth/${who}.json` } : {})).newPage();
+const press = (p: Page, name: string | RegExp) => p.getByRole('button', { name, exact: typeof name === 'string' }).click();
+const dialog = (p: Page) => p.getByRole('dialog').last();
+const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi' }).format(new Date());
+const pickAll = async (p: Page) => { for (const g of await p.getByRole('radiogroup').all()) await g.getByRole('radio', { name: 'No', exact: true }).click({ force: true }); };
+
+test('the national service creates and publishes a drive', async ({ browser }) => {
+  const p = await as(browser, 'knbts'); await p.goto('/national/drives'); await p.getByRole('link', { name: 'Create drive' }).first().click();
+  await press(p, 'Publish'); await expect(p.getByText('Give the drive a name')).toBeVisible();
+  await p.getByLabel('Name', { exact: true }).fill(DRIVE); await p.getByLabel('Date', { exact: true }).fill(today); await p.getByLabel('Starts').fill('00:00'); await p.getByLabel('Ends').fill('23:59');
+  await p.getByLabel('Venue').fill('Umoja Hall'); await p.getByLabel('County').selectOption('Kilifi'); await p.getByLabel('Address or landmark').fill('Moi Avenue'); await expect(p.getByLabel('Blood goes to').locator('option:checked')).toContainText('Kilifi SRBTC');
+  await p.getByLabel('Target in bags (optional)').fill('2'); await p.getByText('Nurse Mwangi Demo').click(); await press(p, 'Publish');
+  await expect(p.getByRole('heading', { name: DRIVE })).toBeVisible(); await expect(p.getByText('Published', { exact: true })).toBeVisible();
+});
+
+test('a new donor registers, books, and sees their card', async ({ browser }) => {
+  const p = await as(browser, null); await p.goto('/events'); await p.getByRole('link', { name: new RegExp(DRIVE) }).click(); await p.getByRole('button', { name: 'Book my place' }).click();
+  await p.waitForURL(/register|login/); if (/login/.test(p.url())) await p.getByRole('link', { name: /Become a donor/ }).click();
+  await press(p, 'Continue'); await p.getByLabel('Phone number').fill(PHONE); await press(p, 'Send code'); const code = await p.getByTestId('test-code').innerText(); await p.keyboard.press('Tab'); await p.locator('input[autocomplete="one-time-code"]').first().fill(code); await press(p, 'Continue');
+  await p.getByLabel('First name').fill('Tumaini'); await p.getByLabel('Last name').fill('Trial'); await p.getByLabel('Date of birth').fill('1994-05-06'); await p.getByLabel('Sex').selectOption('M'); await p.getByLabel('ID number').fill(ID); await p.getByLabel('County', { exact: true }).selectOption('Kilifi'); await press(p, 'Continue');
+  await expect(p.getByText('Step 4 of 6')).toBeVisible(); await p.reload(); await expect(p.getByText('We kept what you typed')).toBeVisible(); await pickAll(p); await press(p, 'Continue');
+  for (const box of await p.getByRole('checkbox').all()) if (/I agree/.test((await box.locator('..').innerText()))) await box.check(); await p.getByLabel('Choose a password').fill('ndizi-tamu-barabara'); await press(p, 'Continue'); await press(p, 'Create my account');
+  await expect(p.getByText('Welcome, Tumaini!')).toBeVisible(); await p.getByRole('link', { name: 'Continue booking' }).click();
+  await p.getByRole('radio').and(p.locator(':enabled')).last().click({ force: true }); await press(p, 'Confirm booking'); await expect(p.getByText('You are booked!')).toBeVisible();
+  await p.getByRole('link', { name: 'See my card' }).click(); await expect(p.getByAltText('QR code of your donor number')).toBeVisible(); await p.context().storageState({ path: 'e2e/.auth/new.json' });
+});
+
+test('a nurse checks in, screens and collects with no signal, then everything syncs', async ({ browser }) => {
+  const d = await as(browser, 'new'); await d.goto('/me/card'); const ref = (await d.getByText(/^don_[0-9A-Z]{8}$/).first().innerText()).trim();
+  const p = await as(browser, 'nurse2'); await p.goto('/nurse'); await p.getByRole('link', { name: new RegExp(DRIVE) }).click(); await expect(p.getByRole('heading', { name: DRIVE })).toBeVisible(); await press(p, 'Prepare for offline'); await expect(p.getByText('Ready to work offline')).toBeVisible();
+  await p.evaluate(() => navigator.serviceWorker?.ready.then(() => 1)); await p.reload(); await expect(p.getByRole('heading', { name: DRIVE })).toBeVisible();
+  await p.context().setOffline(true); await expect(p.getByText(/Offline mode/)).toBeVisible();
+  // The booked donor
+  await press(p, 'Check in'); await dialog(p).getByLabel(/Donor number/).fill(ref); await dialog(p).getByRole('button', { name: 'Add to queue' }).click(); await expect(dialog(p)).toBeHidden();
+  await press(p, 'Call next donor'); await expect(p.getByText('Screening', { exact: true }).first()).toBeVisible(); await p.getByRole('radio', { name: 'Yes, acceptable' }).click({ force: true });
+  const reads = async (hb: string) => { await p.getByLabel(/^Haemoglobing\/dL|^Haemoglobin/).first().fill(hb); await p.getByLabel(/^Upper blood pressure/).fill('121'); await p.getByLabel(/^Lower blood pressure/).fill('79'); await p.getByLabel(/^Pulse/).fill('70'); await p.getByLabel(/^Weight/).fill('70'); };
+  await reads('9'); await expect(p.getByText('Clearance blocked: Hb is critically low.')).toBeVisible(); await expect(p.getByRole('button', { name: 'Clear to donate' })).toBeDisabled(); await reads('14.2'); await press(p, 'Clear to donate'); await expect(p.getByText('Tumaini is cleared to donate')).toBeVisible();
+  await p.getByRole('link', { name: 'Record collection' }).click(); await p.getByLabel('Scan the label, or type it').fill(BAG); await press(p, 'Use'); await p.getByRole('radio', { name: 'O+', exact: true }).click({ force: true }); await press(p, 'Save collection record'); await press(p, 'It matches the label'); await expect(p.getByText('Collection saved')).toBeVisible(); await p.getByRole('link', { name: 'Next donor' }).click();
+  // A walk-in who is also bled, all still without signal
+  await p.getByRole('link', { name: 'Walk-in' }).click(); await p.getByLabel('First name').fill('Zuhura'); await p.getByLabel('Last name').fill('Trial'); await p.getByLabel('ID number').fill(`5${N}2`); await p.getByLabel('Date of birth').fill('1990-02-03'); await p.getByLabel('Sex').selectOption('F'); await p.getByLabel('Phone number').fill(`0712${N}`); await p.getByLabel('County', { exact: true }).selectOption('Kilifi'); await press(p, 'Continue');
+  await pickAll(p); await p.getByRole('checkbox').check(); await press(p, 'Add to queue'); await press(p, 'Start screening'); await p.getByRole('radio', { name: 'Yes, acceptable' }).click({ force: true }); await reads('13.1'); await press(p, 'Clear to donate'); await p.getByRole('link', { name: 'Record collection' }).click();
+  await p.getByLabel('Scan the label, or type it').fill(BAG2); await press(p, 'Use'); await press(p, 'Save collection record'); await press(p, 'It matches the label'); await expect(p.getByText('Collection saved')).toBeVisible();
+  await p.context().setOffline(false); await expect(p.getByText(/Offline mode/)).toBeHidden({ timeout: 20_000 }); await p.getByRole('link', { name: 'Next donor' }).click(); await expect(p.getByText(/waiting to be sent|Syncing/)).toBeHidden({ timeout: 30_000 }); await expect(p.getByText('Not sent yet')).toHaveCount(0);
+  await p.getByRole('link', { name: 'Close collection' }).click(); await press(p, 'Confirm and close drive'); await press(p, 'Close drive'); await p.getByRole('link', { name: 'Prepare handover' }).click(); await expect(p.getByText('Kilifi SRBTC').first()).toBeVisible(); await press(p, 'Confirm handover'); await dialog(p).getByRole('button', { name: 'Confirm handover' }).click(); await expect(p.getByText(/2 bags are on their way to Kilifi SRBTC/)).toBeVisible();
+});
+
+test('a missing bag holds the delivery until KBBF decides', async ({ browser }) => {
+  const p = await as(browser, 'sub.kilifi'); await p.goto('/srbtc'); await p.getByRole('link', { name: new RegExp(DRIVE) }).click(); await p.getByLabel(/Bag number|Scan/).first().fill(BAG); await press(p, 'Add'); await press(p, 'Confirm receipt');
+  await expect(dialog(p).getByText('1 not here')).toBeVisible(); await dialog(p).getByLabel('What did you find?').fill('One bag is not in the box.'); await dialog(p).getByRole('button', { name: 'Report difference' }).click(); await expect(p.getByText('KBBF has been alerted. Do not store these bags.')).toBeVisible();
+  const a = await as(browser, 'admin'); await a.goto('/admin/discrepancies'); const card = a.locator('li.card').filter({ hasText: DRIVE }); await expect(card).toContainText(BAG2); await card.getByRole('button', { name: 'Correct the count' }).click(); await expect(dialog(a).getByRole('button', { name: 'Correct the count' })).toBeDisabled(); await dialog(a).getByLabel(/^Why/).fill('The second bag was in the other cool box, found and counted.'); await dialog(a).getByRole('button', { name: 'Correct the count' }).click(); await expect(card).toBeHidden();
+  await p.goto('/srbtc'); await p.getByRole('link', { name: new RegExp(DRIVE) }).click(); for (const b of [BAG, BAG2]) { await p.getByLabel(/Bag number|Scan/).first().fill(b); await press(p, 'Add'); } await expect(p.getByText('All here')).toBeVisible(); await press(p, 'Confirm receipt'); await dialog(p).getByRole('button', { name: 'Confirm receipt' }).click(); await expect(p.getByText('2 bags received')).toBeVisible();
+  await p.getByRole('link', { name: 'Store them now' }).click(); await press(p, 'Choose all'); await p.getByLabel('Fridge', { exact: true }).selectOption('FRIDGE-01'); await p.getByLabel('Temperature now, °C').fill('12'); await expect(p.getByText('Do not store bags at 12°C.')).toBeVisible(); await expect(p.getByRole('button', { name: 'Save storage' })).toBeDisabled(); await p.getByLabel('Temperature now, °C').fill('4'); await press(p, 'Save storage'); await expect(p.getByText(/bags stored/)).toBeVisible();
+  await p.goto('/srbtc/dispatch'); await p.getByLabel('Laboratory').selectOption({ label: 'Mombasa RBTC' }); for (const b of [BAG, BAG2]) await p.getByRole('checkbox', { name: new RegExp(b) }).check(); await press(p, 'Review and send'); await dialog(p).getByRole('button', { name: 'Confirm transfer' }).click(); const skip = p.getByRole('button', { name: 'Send without them' }), done = p.getByText(/2 bags are on their way to Mombasa RBTC/); await expect(skip.or(done)).toBeVisible(); if (await skip.isVisible()) await skip.click(); await expect(done).toBeVisible();
+});
+
+test('the laboratory tests, signs, releases one bag and rejects the other', async ({ browser }) => {
+  const p = await as(browser, 'lab.mombasa'); await p.goto('/rbtc'); await p.locator('a').filter({ hasText: 'Kilifi SRBTC' }).last().click(); for (const b of [BAG, BAG2]) { await p.getByLabel(/Bag number|Scan/).first().fill(b); await press(p, 'Add'); } await press(p, 'Confirm receipt'); await dialog(p).getByRole('button', { name: 'Confirm receipt' }).click(); await p.getByRole('link', { name: 'Send to testing' }).click();
+  for (const b of [BAG, BAG2]) await p.getByRole('checkbox', { name: new RegExp(b) }).check(); await press(p, 'Send 2 to testing'); await expect(p.getByRole('heading', { name: 'Testing queue' })).toBeVisible();
+  const run = async (bag: string, fail?: string) => { await p.goto(`/rbtc/bag/${bag}`); await expect(p.getByRole('button', { name: 'Sign off results' })).toBeDisabled(); for (const test of ['HIV Ag/Ab', 'Hepatitis B', 'Hepatitis C', 'Syphilis', 'Blood group', 'Crossmatch']) { const c = p.locator('.card').filter({ has: p.getByRole('heading', { name: test, exact: true }) }); await c.getByRole('radio', { name: test === fail ? 'Fail' : 'Pass', exact: true }).click({ force: true }); if (test === 'Blood group') await c.getByRole('radio', { name: 'O+', exact: true }).click({ force: true }); await c.getByRole('button', { name: 'Save result' }).click(); await expect(c.getByRole('button', { name: 'Edit' })).toBeVisible(); } await press(p, 'Sign off results'); await dialog(p).getByRole('button', { name: 'Sign off results' }).click(); };
+  await run(BAG); await expect(p.getByText('Cleared and added to stock')).toBeVisible(); await run(BAG2, 'Hepatitis B'); await expect(p.getByText('This bag is rejected')).toBeVisible();
+  await p.goto('/rbtc/stock'); await expect(p.getByText(BAG, { exact: true })).toBeVisible(); await expect(p.getByText(BAG2, { exact: true })).toHaveCount(0);
+  await p.goto('/rbtc/disposal'); await p.getByLabel('Scan the bag you are disposing of').fill(BAG2); await press(p, 'Choose'); await press(p, 'Confirm disposal'); await dialog(p).getByRole('button', { name: 'Confirm disposal' }).click(); await expect(p.getByText('Disposal confirmed')).toBeVisible();
+});
+
+test('the donor follows the donation, and the Permanent Secretary only views', async ({ browser }) => {
+  const d = await as(browser, 'new'); await d.goto('/me/history'); await expect(d.getByText(new RegExp(DRIVE))).toBeVisible(); await expect(d.locator('[aria-current="step"]')).toContainText('In use'); const [file] = await Promise.all([d.waitForEvent('download'), press(d, 'Certificate')]); expect(file.suggestedFilename()).toBe('KBBF-certificate.pdf'); await d.goto('/me'); await expect(d.getByText(/You can donate from/)).toBeVisible();
+  const p = await as(browser, 'ps'); await p.goto('/executive'); await expect(p.getByText('safe units in stock now')).toBeVisible(); await p.goto('/executive/reports'); for (const [b, f] of [['Download PDF', 'KBBF-report.pdf'], ['Download Excel', 'KBBF-report.xlsx']] as const) { const [x] = await Promise.all([p.waitForEvent('download'), press(p, b)]); expect(x.suggestedFilename()).toBe(f); }
+  for (const url of ['/admin', '/national/drives', '/admin/people']) { await p.goto(url); await expect(p.getByText('This page is not part of your account')).toBeVisible(); }
+  const a = await as(browser, 'admin'); await a.goto(`/admin/trace?bag=${BAG}`); for (const s of ['Screened', 'Collected', 'Handed over to Kilifi SRBTC', 'Stored in FRIDGE-01', 'Sent to Mombasa RBTC', 'Tested', 'Added to the national stock']) await expect(a.getByRole('heading', { name: s })).toBeVisible();
+  await a.locator('li').filter({ hasText: 'Hepatitis C' }).last().getByRole('button', { name: 'Correct this result' }).click(); await dialog(a).getByRole('radio', { name: 'Fail', exact: true }).click({ force: true }); await dialog(a).getByLabel(/^Why/).fill('The analyser batch was found to be faulty after release.'); await press(a, 'Apply override'); await expect(a.getByText(/withdrawn/i).first()).toBeVisible();
+});

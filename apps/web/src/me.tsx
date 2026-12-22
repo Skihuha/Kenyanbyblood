@@ -15,7 +15,7 @@ export const useUser = () => useMe().data!;
 export const useConfig = () => useQuery<Any>({ queryKey: ['/public/config'], staleTime: 300_000 });
 export async function enter(role: Role, next: string, go: (p: string, o?: Any) => void, back?: string | null) { qc.clear(); await qc.fetchQuery({ queryKey: ['/me'], queryFn: () => get('/me') }); if (next !== 'home') return go('/second-step', { state: { back }, replace: true }); go(back && back.startsWith('/') && !back.startsWith('//') ? back : HOME[role], { replace: true }); }
 export function useSignOut() { const go = useNavigate(), ask = useAsk(); return async () => {
-  if (syncState().ops.length && !(await ask({ title: 'You have work that has not been sent', text: `${syncState().ops.length} item(s) are waiting for a connection. They stay on this device, encrypted, and are sent when you sign in here again.`, yes: 'Sign out anyway', no: 'Stay signed in', danger: true }))) return;
+  if (syncState().ops.length && !(await ask({ title: 'You have work that has not been sent', text: `${t(`${syncState().ops.length} item(s)`)} waiting for a connection. They stay on this device, encrypted, and are sent when you sign in here again.`, yes: 'Sign out anyway', no: 'Stay signed in', danger: true }))) return;
   try { await api('POST', '/auth/logout', {}, { quiet: true }); } catch (e) { if ((e as ApiError).offline) { await ask({ title: 'You are offline', text: 'Signing out needs a connection, so that nobody else can use your session.', yes: 'OK, stay signed in' }); return; } } await forget(); localStorage.removeItem(KEEP); qc.clear(); go('/', { replace: true }); }; }
 
 /** Signed in, second step done, and allowed to be here. The server checks all of this again on every request. */

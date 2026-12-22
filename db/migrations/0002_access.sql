@@ -234,7 +234,8 @@ end $$;
 
 -- ───────────── Oversight door: totals only, no person, no bag ─────────────
 create view knbts_api.bags_by_stage as
-  select b.status, e.county, b.blood_type, count(*)::int n from bms.blood_bags b join bms.drive_events e using(event_id) group by 1,2,3;
+  select b.status, e.county, b.blood_type, count(*)::int n from bms.blood_bags b join bms.drive_events e using(event_id) left join bms.blood_inventory i using(bag_id)
+   where b.status<>'IN_INVENTORY' or i.status='AVAILABLE' group by 1,2,3; -- expired and withdrawn units are not stock
 create view knbts_api.monthly as
   select date_trunc('month',b.collection_time at time zone 'Africa/Nairobi')::date as month, count(*)::int bags, count(distinct b.donor_id)::int donors,
          count(distinct b.event_id)::int drives, sum(b.volume_ml)::int volume_ml from bms.blood_bags b group by 1;

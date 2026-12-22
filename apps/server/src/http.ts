@@ -106,7 +106,7 @@ export async function mount(app: FastifyInstance) {
         }
         const idem = write && r.idempotent !== false && r.perm !== 'public' && r.perm !== 'session';
         if (idem && !z.guid().safeParse(key).success) throw new Fail('INVALID', { fields: { 'Idempotency-Key': 'missing' } });
-        const door = r.door ?? 'staff', who = { ...(user ?? {}), ip: req.ip };
+        const door = r.door ?? 'staff', who = { ...user, ip: req.ip };
         const work = async (tx: Tx) => {
           const c: C = { tx, user: user!, body, p: req.params as Row, q: req.query as Row, req, reply, ip: req.ip };
           if (!idem) return r.handler(c);

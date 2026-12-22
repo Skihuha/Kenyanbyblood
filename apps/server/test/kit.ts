@@ -25,7 +25,7 @@ export const ANSWERS = { recent_illness: 'no', medication: 'no', surgery: 'no', 
 export const TESTS = ['HIV', 'HEP_B', 'HEP_C', 'SYPHILIS', 'BLOOD_GROUP', 'CROSSMATCH'];
 export type Kit = Awaited<ReturnType<typeof boot>>;
 export async function world(k: Kit) {
-  const { nairobiDate, addDays } = await import('@kbbf/shared'); const lab = await k.centre('RBTC', 'Mombasa RBTC', 'Mombasa'), sub = await k.centre('SRBTC', 'Kilifi SRBTC');
+  const { nairobiDate } = await import('@kbbf/shared'); const lab = await k.centre('RBTC', 'Mombasa RBTC', 'Mombasa'), sub = await k.centre('SRBTC', 'Kilifi SRBTC');
   const w = { lab, sub, admin: await k.as('KBBF_ADMIN'), knbts: await k.as('KNBTS'), ps: await k.as('PS_OVERSIGHT'), nurse: await k.as('NURSE'), nurse2: await k.as('NURSE'), srbtc: await k.as('SRBTC', sub), rbtc: await k.as('RBTC', lab), rbtc2: await k.as('RBTC', lab), today: nairobiDate() };
   const form = (o: any = {}) => ({ event_name: 'Kilifi Drive', event_date: w.today, start_time: '00:00', end_time: '23:59', venue_name: 'Hall', venue_address: 'Road 1', county: 'Kilifi', centre_id: sub, slot_minutes: 60, slot_capacity: 10, nurse_ids: [w.nurse.user_id, w.nurse2.user_id], ...o });
   const drive = async (o: any = {}, by = w.admin) => { const r = await by.call('POST', '/drives', form(o)); if (r.status !== 200) throw new Error(JSON.stringify(r.body)); const id = r.body.event_id as string; const a = await by.call('POST', `/drives/${id}/activate`); if (a.status !== 200) throw new Error(JSON.stringify(a.body)); return id; };

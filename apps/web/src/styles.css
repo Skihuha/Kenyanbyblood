@@ -4,7 +4,7 @@
 @theme {
   --font-sans: 'Red Hat Display Variable', system-ui, sans-serif; --font-mono: 'Red Hat Mono Variable', ui-monospace, monospace;
   --color-red: #DC241F; --color-red-dark: #B01C19; --color-red-deep: #8A1C1A; --color-green: #006600; --color-green-dark: #004D00; --color-green-bright: #16A34A;
-  --color-ink: #111827; --color-body: #4B5563; --color-muted: #6B7280; --color-line: #E5E7EB; --color-mist: #F9FAFB;
+  --color-ink: #111827; --color-body: #4B5563; --color-muted: #596273; --color-line: #E5E7EB; --color-mist: #F9FAFB;
   --color-tint-red: #FCE9E9; --color-tint-green: #E6F0E6; --color-amber: #92400E; --color-tint-amber: #FFFBEB;
   --shadow-soft: 0 1px 3px rgb(0 0 0 / .08), 0 6px 20px rgb(0 0 0 / .06); --shadow-lift: 0 4px 8px rgb(0 0 0 / .08), 0 16px 36px rgb(0 0 0 / .12);
 }
