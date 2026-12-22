@@ -1,0 +1,45 @@
+{
+  "name": "kbbf-bms",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w apps/server\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/web",
+    "start": "node --import tsx apps/server/src/web.ts",
+    "worker": "node --import tsx apps/server/src/worker-main.ts",
+    "migrate": "node --import tsx apps/server/src/migrate.ts",
+    "seed": "node --import tsx apps/server/src/seed.ts",
+    "typecheck": "tsc -p packages/shared && tsc -p apps/server && tsc -p apps/web",
+    "lint": "oxlint --deny-warnings apps packages e2e scripts",
+    "test:unit": "vitest run --project unit",
+    "test:db": "bash db/tests/run.sh",
+    "test:api": "vitest run --project api",
+    "check": "npm run typecheck && npm run lint && npm run test:unit",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/pdfkit": "^0.17.7",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "oxlint": "^1.99.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

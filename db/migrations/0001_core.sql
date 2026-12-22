@@ -1,6 +1,5 @@
--- KBBF-BMS reference schema. Phase 2 splits this file into numbered migrations.
--- Verified by schema.test.sql on PostgreSQL 16. Deviations from the Data Model
--- are tagged CR-nn and explained in 01-product-and-decisions.md.
+-- KBBF-BMS core schema. Verified by db/tests/core.test.sql on PostgreSQL 17.
+-- Deviations from the Data Model are tagged CR-nn and explained in docs/plan/01-product-and-decisions.md.
 
 create extension if not exists pgcrypto;
 create schema if not exists bms;
@@ -8,7 +7,7 @@ create schema if not exists donor_api;   -- the only thing donor routes can read
 create schema if not exists knbts_api;   -- the only thing KNBTS routes can read
 
 -- ───────────── Types ─────────────
-create type bms.user_role        as enum ('DONOR','NURSE','SRBTC','RBTC','KBBF_ADMIN','KNBTS_VIEW','PS_OVERSIGHT','SYSTEM');
+create type bms.user_role        as enum ('DONOR','NURSE','SRBTC','RBTC','KBBF_ADMIN','KNBTS','PS_OVERSIGHT','SYSTEM');
 create type bms.abo_rh           as enum ('A+','A-','B+','B-','AB+','AB-','O+','O-');
 create type bms.sex              as enum ('M','F','O');
 create type bms.donor_status     as enum ('ACTIVE','INACTIVE','SUSPENDED');
@@ -32,7 +31,7 @@ create function bms.ctx_user() returns uuid language sql stable as
   $$ select case when bms.ctx('system')='on' or bms.ctx('user_id') is null
             then '00000000-0000-0000-0000-000000000001'::uuid else bms.ctx('user_id')::uuid end $$;
 create function bms.ctx_role() returns text language sql stable as
-  $$ select case when bms.ctx('system')='on' then 'SYSTEM' else coalesce(bms.ctx('role'),'SYSTEM') end $$;
+  $$ select case when bms.ctx('system')='on' then 'SYSTEM' else coalesce(bms.ctx('role'),'NONE') end $$;
 create function bms.today() returns date language sql stable as
   $$ select (now() at time zone 'Africa/Nairobi')::date $$;
 
@@ -56,27 +55,32 @@ create table bms.centres (
 );
 
 create table bms.users (
-  user_id uuid primary key,                          -- equals auth.users.id
+  user_id uuid primary key default gen_random_uuid(),
   role bms.user_role not null,                       -- exactly one role: SR-4 holds by construction
   full_name varchar(200) not null,
   email varchar(254) unique, phone_number varchar(15) unique,
   centre_id uuid references bms.centres,
   mfa_required boolean not null default false,
-  is_active boolean not null default true,
+  is_active boolean not null default true, language char(2) not null default 'en' check (language in ('en','sw')),
   failed_login_count int not null default 0, locked_until timestamptz,
   created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
   check (role not in ('SRBTC','RBTC') or centre_id is not null),
-  check (role not in ('KBBF_ADMIN','KNBTS_VIEW','PS_OVERSIGHT') or mfa_required)
+  check (role not in ('KBBF_ADMIN','KNBTS','PS_OVERSIGHT') or mfa_required)
 );
 insert into bms.users(user_id, role, full_name) values ('00000000-0000-0000-0000-000000000001','SYSTEM','System');
 
+-- Kept apart from users so a password hash or authenticator secret can never enter an audit snapshot.
+create table bms.user_credentials (
+  user_id uuid primary key references bms.users, password_hash text, password_changed_at timestamptz,
+  mfa_secret_enc bytea, mfa_enrolled_at timestamptz, mfa_last_step bigint, recovery_hashes bytea[] not null default '{}'
+);
 create table bms.app_sessions (
   session_id uuid primary key default gen_random_uuid(),
   user_id uuid not null references bms.users,
   token_hash bytea not null unique, mfa_passed boolean not null default false,
   ip inet, user_agent text, device_type text,
   created_at timestamptz not null default now(), last_seen_at timestamptz not null default now(),
-  absolute_expiry timestamptz not null, ended_at timestamptz, end_reason text
+  absolute_expiry timestamptz not null, reauth_at timestamptz, ended_at timestamptz, end_reason text
 );
 create table bms.login_attempts (
   attempt_id bigint generated always as identity primary key,
@@ -150,7 +154,7 @@ create table bms.drive_event_nurses (                -- replaces assigned_nurse_
 create table bms.drive_slots (                       -- from donor Flow 2. CR-06
   slot_id uuid primary key default gen_random_uuid(), event_id uuid not null references bms.drive_events,
   starts_at timestamptz not null, ends_at timestamptz not null, capacity int not null check (capacity > 0),
-  booked int not null default 0, unique (event_id, starts_at), check (ends_at > starts_at), check (booked between 0 and capacity)
+  booked int not null default 0, closed boolean not null default false, unique (event_id, starts_at), check (ends_at > starts_at), check (booked between 0 and capacity)
 );
 create table bms.drive_waitlist (
   event_id uuid not null references bms.drive_events, donor_id uuid not null references bms.donors,
@@ -361,16 +365,22 @@ create table bms.commands (                          -- makes every write safe t
   request_hash bytea not null, client_time timestamptz, response_status int, response_body jsonb,
   created_at timestamptz not null default now()
 );
+create table bms.access_refusals (                   -- every 403, with who and where, never the body
+  refusal_id bigint generated always as identity primary key, user_id uuid, role text, method text not null, route text not null, at timestamptz not null default now()
+);
 create table bms.job_runs (job text not null, run_key text not null, finished_at timestamptz not null default now(), primary key (job, run_key));
 create table bms.settings (key text primary key, value jsonb not null, updated_by uuid references bms.users, updated_at timestamptz not null default now());
 
-create table bms.governance_items (                  -- Permanent Secretary flows PF2-PF4. CR-16
-  item_id uuid primary key default gen_random_uuid(),
-  kind varchar(16) not null check (kind in ('REPORT','RESPONSE_PLAN','DIRECTIVE','COMMENDATION')),
-  title varchar(200) not null, body text not null, attachment_path text,
-  status varchar(14) not null default 'SUBMITTED' check (status in ('SUBMITTED','ACKNOWLEDGED','APPROVED','RETURNED','ISSUED','CLOSED')),
+create table bms.data_requests (                     -- donor rights under the Data Protection Act
+  request_id uuid primary key default gen_random_uuid(), donor_id uuid not null references bms.donors,
+  kind varchar(12) not null check (kind in ('ERASURE','CORRECTION')), note varchar(500),
+  status varchar(10) not null default 'OPEN' check (status in ('OPEN','DONE','DECLINED')), response varchar(500),
+  created_at timestamptz not null default now(), handled_by uuid references bms.users, handled_at timestamptz
+);
+create table bms.api_keys (                          -- KNBTS systems, read-only
+  key_id uuid primary key default gen_random_uuid(), name varchar(100) not null, key_hash bytea not null unique, hint varchar(12) not null,
   created_by uuid not null default bms.ctx_user() references bms.users, created_at timestamptz not null default now(),
-  decided_by uuid references bms.users, decided_at timestamptz, decision_note text
+  last_used_at timestamptz, revoked_at timestamptz
 );
 
 create table bms.audit_log (
@@ -384,10 +394,10 @@ create table bms.audit_log_default partition of bms.audit_log default;  -- a mon
 
 -- ───────────── Triggers: audit ─────────────
 create function bms.tg_audit() returns trigger language plpgsql security definer set search_path = bms, pg_temp as $$
-declare b jsonb; a jsonb := to_jsonb(new); act bms.audit_action; st text := tg_argv[1];
+declare b jsonb; a jsonb := to_jsonb(new) - '{national_id_enc,national_id_hash,key_hash}'::text[]; act bms.audit_action; st text := tg_argv[1];
 begin
   if tg_op='UPDATE' then
-    b := to_jsonb(old);
+    b := to_jsonb(old) - '{national_id_enc,national_id_hash,key_hash}'::text[];
     if a = b then return null; end if;
     act := case when bms.ctx('audit_action') is not null then bms.ctx('audit_action')::bms.audit_action
                 when (a->>'signed_off') is distinct from (b->>'signed_off') then 'SIGN_OFF'
@@ -407,7 +417,7 @@ do $$ declare r record; begin
     ('srbtc_storage','storage_id',null),('transfer_requests','request_id','status'),('srbtc_transfers','transfer_id',null),
     ('srbtc_transfer_bags','bag_id',null),('rbtc_receipts','receipt_id',null),('discrepancies','discrepancy_id','status'),
     ('lab_test_results','result_id',null),('blood_inventory','inventory_id','status'),('notification_templates','template_key',null),
-    ('settings','key',null),('governance_items','item_id','status')) v(t,pk,st) loop
+    ('settings','key',null),('data_requests','request_id','status'),('api_keys','key_id',null)) v(t,pk,st) loop
     execute format('create trigger zz_audit after insert or update on bms.%I for each row execute function bms.tg_audit(%L%s)',
       r.t, r.pk, case when r.st is null then '' else ','||quote_literal(r.st) end);
   end loop; end $$;
@@ -416,7 +426,7 @@ create function bms.tg_forbid() returns trigger language plpgsql as $$
 begin raise exception '% on % is not permitted', tg_op, tg_table_name using errcode='KB001'; end $$;
 do $$ declare t text; begin
   for t in select tablename from pg_tables where schemaname='bms' and tablename not in
-    ('audit_log_default','app_sessions','commands','saved_events','drive_waitlist','job_runs') loop
+    ('audit_log_default','app_sessions','commands','saved_events','drive_waitlist','job_runs','one_time_codes') loop
     execute format('create trigger aa_no_delete before delete on bms.%I for each row execute function bms.tg_forbid()', t);
   end loop; end $$;
 create trigger aa_append_only before update on bms.audit_log for each row execute function bms.tg_forbid();
@@ -468,7 +478,8 @@ begin
     if (select screening_status from bms.donor_queue_entries where queue_entry_id=new.queue_entry_id
         and donor_id=new.donor_id and event_id=new.event_id) is distinct from 'CLEARED'
        then raise exception 'Donor is not cleared for this event' using errcode='KB011'; end if;
-    if (select status from bms.drive_events where event_id=new.event_id) <> 'ACTIVE'
+    if (select status from bms.drive_events where event_id=new.event_id) <> 'ACTIVE' and not (bms.ctx_role()='KBBF_ADMIN'
+        and (select status from bms.drive_events where event_id=new.event_id) = 'COMPLETE')          -- WF-4: admin corrects a closed drive
        then raise exception 'Collection for this drive is closed' using errcode='KB012'; end if;
     if new.collection_time > now() + interval '5 minutes' or
        (new.collection_time at time zone 'Africa/Nairobi')::date <> (select event_date from bms.drive_events where event_id=new.event_id)
@@ -511,7 +522,7 @@ create function bms.tg_queue_guard() returns trigger language plpgsql as $$
 begin
   if new.screening_status <> old.screening_status and (old.screening_status, new.screening_status) not in (
     ('PENDING','IN_SCREENING'),('IN_SCREENING','CLEARED'),('IN_SCREENING','DEFERRED'),('CLEARED','COLLECTED'),
-    ('IN_SCREENING','PENDING'),('CLEARED','DEFERRED'),('PENDING','NO_SHOW'),('PENDING','WITHDRAWN'))
+    ('IN_SCREENING','PENDING'),('CLEARED','DEFERRED'),('PENDING','NO_SHOW'),('PENDING','WITHDRAWN'),('WITHDRAWN','PENDING'))
   then raise exception 'Queue entry cannot go from % to %', old.screening_status, new.screening_status using errcode='KB002'; end if;
   if new.screening_status='CLEARED' and old.screening_status<>'CLEARED' and not exists
      (select 1 from bms.fitness_checks where queue_entry_id=new.queue_entry_id and overall_outcome='CLEARED')
@@ -653,7 +664,7 @@ revoke all on schema bms, donor_api, knbts_api from public;
 grant usage on schema bms to bms_staff, bms_donor, bms_knbts;      -- for ctx helpers; table grants decide the rest
 grant usage on schema donor_api to bms_donor; grant usage on schema knbts_api to bms_knbts, bms_staff;
 grant select, insert, update on all tables in schema bms to bms_staff;
-grant delete on bms.app_sessions, bms.commands, bms.saved_events, bms.drive_waitlist to bms_staff;
+grant delete on bms.app_sessions, bms.commands, bms.one_time_codes, bms.saved_events, bms.drive_waitlist to bms_staff;
 revoke insert, update, delete on bms.audit_log, bms.audit_log_default, bms.bag_transitions, bms.test_catalogue from bms_staff;
 grant select on all tables in schema donor_api to bms_donor;
 grant select on all tables in schema knbts_api to bms_knbts, bms_staff;

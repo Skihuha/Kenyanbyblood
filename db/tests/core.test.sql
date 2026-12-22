@@ -1,4 +1,4 @@
--- Run: createdb bms_plan_test && psql -v ON_ERROR_STOP=1 -d bms_plan_test -f schema.sql -f schema.test.sql
+-- Run with: npm run test:db
 \set QUIET on
 set client_min_messages = notice;
 create schema t;
@@ -94,7 +94,7 @@ select t.fails($$update bms.lab_test_results set signed_off=true,signed_off_at=n
 select t.fails($$update bms.lab_test_results set signed_off=true,signed_off_at=now(),signed_off_by='a0000000-0000-0000-0000-000000000005',override_justification='trying to pass myself off as a supervisor' where bag_id='KNB000001' and test_type='CROSSMATCH'$$,'KB004','a justification alone does not allow it');
 select t.sign('KNB000001');
 select t.is((select b.status||' '||i.status||' '||i.blood_type from bms.blood_bags b join bms.blood_inventory i using(bag_id) where bag_id='KNB000001'),'IN_INVENTORY AVAILABLE O+','six signed passes publish the unit');
-select t.is((select blood_type::text from bms.donors where donor_ref=(select donor_ref from bms.donors where first_name='D1')),'O+','donor blood type lab-confirmed');
+select set_config('app.system','on',false); select t.is((select blood_type::text from bms.donors where donor_ref=(select donor_ref from bms.donors where first_name='D1')),'O+','donor blood type lab-confirmed'); select set_config('app.system','',false);
 select t.fails($$update bms.lab_test_results set result='FAIL' where bag_id='KNB000001'$$,'KB001','signed result is locked');
 -- bag 2: failure + inconclusive repeat
 select t.res('KNB000002',x,'PASS') from unnest(array['HEP_B','HEP_C','BLOOD_GROUP','CROSSMATCH']) x;
@@ -104,7 +104,7 @@ insert into bms.lab_test_results(bag_id,test_type,result,technician_id,repeat_of
 select t.res('KNB000002','SYPHILIS','FAIL'); select t.sign('KNB000002');
 select t.is((select status||': '||rejection_reason from bms.blood_bags where bag_id='KNB000002'),'REJECTED: HIV, SYPHILIS','any failure rejects, all reasons kept');
 select t.is((select count(*)::text from bms.blood_inventory where bag_id='KNB000002'),'0','rejected bag never reaches inventory');
-select t.is((select medical_hold::text from bms.donors where first_name='D2'),'true','donor placed on medical hold');
+select set_config('app.system','on',false); select t.is((select medical_hold::text from bms.donors where first_name='D2'),'true','donor placed on medical hold'); select set_config('app.system','',false);
 select t.fails($$update bms.blood_bags set notes='x' where bag_id='KNB000002'$$,'KB001','rejected bag is locked');
 update bms.blood_bags set status='DISCARDED',discarded_at=now(),discarded_by=:lab where bag_id='KNB000002';
 -- bag 3: nurse said A+, lab says O+
