@@ -390,7 +390,8 @@ create table bms.audit_log (
   ip_address inet, session_id uuid, logged_at timestamptz not null default now(),
   primary key (log_id, logged_at)
 ) partition by range (logged_at);
-create table bms.audit_log_default partition of bms.audit_log default;  -- a monthly job adds real partitions ahead of time
+create table bms.audit_log_default partition of bms.audit_log default;  -- a daily job adds real partitions ahead of time
+create table bms.audit_seals (day date primary key, rows bigint not null, digest bytea not null, sealed_at timestamptz not null default now());
 
 -- ───────────── Triggers: audit ─────────────
 create function bms.tg_audit() returns trigger language plpgsql security definer set search_path = bms, pg_temp as $$

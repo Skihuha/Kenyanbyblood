@@ -31,6 +31,7 @@ do $$ declare r record; begin
     execute format('create policy staff_scope on bms.%I to bms_staff using (%s) with check (true)', r.t, r.q);
   end loop; end $$;
 alter table bms.audit_log_default enable row level security;
+revoke insert, update on bms.audit_seals from bms_staff;
 
 -- Credentials: readable by the sign-in code only, which runs in system context
 alter table bms.user_credentials enable row level security;
@@ -67,6 +68,24 @@ begin
 end $$;
 create function bms.set_onsite_type(p_donor uuid, p_type bms.abo_rh) returns void language sql security definer set search_path=bms,pg_temp as
   $$ update bms.donors set blood_type=p_type where donor_id=p_donor and blood_type is null and bms.ctx_role() in ('NURSE','KBBF_ADMIN') $$;
+
+-- Audit upkeep. Partitions for the next three months, and a fingerprint of each finished day so a later change shows.
+create function bms.make_audit_partitions() returns void language plpgsql security definer set search_path=bms,pg_temp as $$
+declare m date; n text;
+begin
+  for i in 1..3 loop
+    m := date_trunc('month', now())::date + make_interval(months=>i); n := 'audit_log_'||to_char(m,'YYYY_MM');
+    if to_regclass('bms.'||n) is null then
+      execute format('create table bms.%I partition of bms.audit_log for values from (%L) to (%L)', n, m, m + interval '1 month');
+      execute format('alter table bms.%I enable row level security', n);
+    end if;
+  end loop;
+end $$;
+create function bms.audit_digest(p_day date, out n bigint, out d bytea) language sql stable security definer set search_path=bms,pg_temp as $$
+  select count(*), sha256(convert_to(coalesce(string_agg(md5(a::text), '' order by logged_at, log_id),''),'utf8')) from bms.audit_log a
+  where logged_at >= p_day::timestamp at time zone 'Africa/Nairobi' and logged_at < (p_day+1)::timestamp at time zone 'Africa/Nairobi' $$;
+create function bms.seal_audit(p_day date) returns void language sql security definer set search_path=bms,pg_temp as
+  $$ insert into bms.audit_seals(day,rows,digest) select p_day, n, d from bms.audit_digest(p_day) on conflict do nothing $$;
 
 -- A repeated key returns the first answer; a different body under the same key is refused by the caller.
 create function bms.begin_command(p_key uuid, p_name text, p_hash bytea, p_time timestamptz) returns table(fresh boolean, same boolean, status int, body jsonb)
@@ -114,7 +133,9 @@ create view donor_api.centres as
 create view donor_api.impact as
   select (select count(*)::int from bms.blood_bags) bags, (select count(distinct donor_id)::int from bms.blood_bags) donors,
          (select count(*)::int from bms.drive_events where status='COMPLETE') drives, (select count(distinct county)::int from bms.drive_events where status='COMPLETE') counties;
-create view donor_api.public_settings as select key, value from bms.settings where key in ('display','clinical_public');
+create view donor_api.public_settings as select key, value from bms.settings where key='display'
+  union all select 'clinical_public', jsonb_build_object('interval_months_m',value->'interval_months_m','interval_months_f',value->'interval_months_f','interval_months_other',value->'interval_months_other')
+  from bms.settings where key='clinical';
 create view donor_api.my_bookings with (security_barrier) as
   select q.queue_entry_id, q.event_id, q.screening_status, q.queue_number, q.created_at, s.slot_id, s.starts_at, s.ends_at,
          e.event_name, e.event_date, e.start_time, e.end_time, e.venue_name, e.county, e.image_path, e.status event_status
@@ -125,6 +146,8 @@ create view donor_api.my_waitlist with (security_barrier) as select event_id, jo
 create view donor_api.my_messages with (security_barrier) as
   select notification_id, params, link, created_at, read_at from bms.notifications
   where channel='IN_APP' and recipient_donor_id=donor_api.me();
+
+create view donor_api.templates as select template_key, language, version, body from bms.notification_templates where is_active and template_key ~ '^donor\.';
 
 create function donor_api.submit_questionnaire(p_json jsonb, p_flags text[]) returns void language sql security definer set search_path=bms,pg_temp as
   $$ update bms.donors set questionnaire_json=p_json, questionnaire_flags=p_flags where donor_id=donor_api.me() $$;

@@ -1,0 +1,154 @@
+import { type Clinical, S, ageOn, clearanceBlocks, nairobiDate, questionnaireFlags } from '@kbbf/shared';
+import { type C, Fail, route } from '../http.js';
+import { type Row, type Tx, annotate, elevated, publish, settings } from '../db.js';
+import { encrypt, idHash } from '../crypto.js';
+import { link, niceDate, tellAdmin, tellDonor, tellStaff } from '../notify.js';
+
+/** A nurse may work a drive they are assigned to while it is active, or afterwards until its bags are handed over. */
+async function drive(c: C, id = c.p.id): Promise<Row> {
+  const [e] = await c.tx`select e.*, cn.name as centre_name, cn.address as centre_address, cn.phone as centre_phone from bms.drive_events e join bms.centres cn on cn.centre_id=e.nearest_centre_id
+    where e.event_id=${id} and (${c.user.role}='KBBF_ADMIN' or bms.is_my_event(e.event_id))`;
+  if (!e || (c.user.role === 'NURSE' && e.status === 'DRAFT')) throw new Fail('NOT_FOUND'); return e;
+}
+const open = (e: Row) => { if (e.status !== 'ACTIVE') throw new Fail('DRIVE_CLOSED'); };
+async function entry(c: C, lock = true) {
+  const [q] = lock ? await c.tx`select * from bms.donor_queue_entries where queue_entry_id=${c.p.q} and event_id=${c.p.id} for update` : await c.tx`select * from bms.donor_queue_entries where queue_entry_id=${c.p.q} and event_id=${c.p.id}`;
+  if (!q) throw new Fail('NOT_FOUND'); return q;
+}
+const clinical = async (tx: Tx) => (await settings(tx)).clinical as Clinical;
+const ping = (c: C) => publish(c.tx, 'queue:' + c.p.id);
+
+route({ method: 'GET', url: '/nurse/events', perm: 'nurse.view', handler: async ({ tx, user }) => tx`
+  select e.event_id, e.event_name, e.event_date, e.start_time, e.end_time, e.venue_name, e.county, e.status, e.image_path, e.actual_bag_count, e.target_bag_count,
+    (select count(*)::int from bms.blood_bags b where b.event_id=e.event_id and b.status='COLLECTED') as bags_to_hand_over
+  from bms.drive_events e where (${user.role}='KBBF_ADMIN' or bms.is_my_event(e.event_id)) and (e.status='ACTIVE' or (e.status='COMPLETE' and (e.event_date>=bms.today()-14
+    or exists(select 1 from bms.blood_bags b where b.event_id=e.event_id and b.status='COLLECTED')))) order by (e.event_date=bms.today()) desc, (e.status='ACTIVE') desc, e.event_date limit 40` });
+
+/** Everything one drive needs, also the offline pack: names, references and flags. No ID number, phone or email. */
+route({ method: 'GET', url: '/nurse/events/:id/state', perm: 'nurse.view', handler: async (c) => {
+  const e = await drive(c), { tx } = c, s = await settings(tx);
+  return { event: e, clinical: s.clinical, support_phone: s.display.support_phone, server_time: new Date().toISOString(),
+    entries: await tx`select q.queue_entry_id, q.donor_id, q.source, q.queue_number, q.arrived_at, q.nurse_id, u.full_name as nurse_name, q.screening_status, q.screening_started_at, q.cleared_at, sl.starts_at as slot_at,
+        case when q.nurse_id=${c.user.user_id} or ${c.user.role}='KBBF_ADMIN' then q.deferral_reason end as deferral_reason, q.deferral_until as deferred_to,
+        d.donor_ref, d.first_name, d.last_name, d.sex, d.age, d.blood_type, d.blood_type_confirmed, d.questionnaire_json->'answers' as answers, d.questionnaire_flags as flags, d.deferral_until, d.medical_hold, d.donations, d.last_donation,
+        f.onsite_blood_type
+      from bms.donor_queue_entries q join bms.staff_donor_card d using(donor_id) left join bms.drive_slots sl on sl.slot_id=q.slot_id left join bms.users u on u.user_id=q.nurse_id left join bms.fitness_checks f on f.queue_entry_id=q.queue_entry_id
+      where q.event_id=${e.event_id} order by q.queue_number nulls last, sl.starts_at nulls last, q.created_at`,
+    bags: await tx`select b.bag_id, b.queue_entry_id, b.blood_type, b.volume_ml, b.volume_confirmed, b.collection_time, b.status, b.handover_id, b.notes, b.onsite_tests, u.full_name as nurse_name from bms.blood_bags b join bms.users u on u.user_id=b.nurse_id where b.event_id=${e.event_id} order by b.created_at`,
+    handovers: await tx`select h.handover_id, h.bag_count_logged, h.handover_time, h.receipt_confirmed, h.receipt_confirmed_at, h.bag_count_received, h.discrepancy_flagged, h.deposited_note, cn.name as destination from bms.drive_handovers h join bms.centres cn on cn.centre_id=h.destination_id where h.event_id=${e.event_id} order by h.handover_time` };
+} });
+
+async function numberFor(tx: Tx, event: string) { const [n] = await tx`update bms.drive_events set next_queue_number=next_queue_number+1 where event_id=${event} returning next_queue_number-1 as n`; return n!.n as number; }
+/** Adds a known donor to the queue. A device working offline may have invented an ID for someone already booked, so the real one is returned. */
+async function join(c: C, donor_id: string, wanted: string, source: 'PRE_REGISTERED' | 'WALK_IN') {
+  const { tx, p } = c, [q] = await tx`select * from bms.donor_queue_entries where event_id=${p.id} and donor_id=${donor_id} for update`;
+  if (q?.arrived_at) throw new Fail('IN_QUEUE', { queue_entry_id: q.queue_entry_id });
+  const n = await numberFor(tx, p.id);
+  if (q) { if (q.screening_status === 'WITHDRAWN') await tx`update bms.donor_queue_entries set screening_status='PENDING' where queue_entry_id=${q.queue_entry_id}`; await tx`update bms.donor_queue_entries set queue_number=${n}, arrived_at=now() where queue_entry_id=${q.queue_entry_id}`; }
+  else await tx`insert into bms.donor_queue_entries(queue_entry_id,donor_id,event_id,source,queue_number,arrived_at) values (${wanted},${donor_id},${p.id},${source},${n},now())`;
+  await ping(c); return { queue_entry_id: q?.queue_entry_id ?? wanted, queue_number: n, ...(q && q.queue_entry_id !== wanted ? { remap: { from: wanted, to: q.queue_entry_id } } : {}) };
+}
+route({ method: 'POST', url: '/nurse/events/:id/check-ins', perm: 'nurse.checkin', body: S.checkIn, handler: async (c) => {
+  open(await drive(c)); const { tx, body } = c;
+  const ids = body.id_number ? [idHash('NATIONAL_ID', body.id_number), idHash('PASSPORT', body.id_number)] : [null];
+  let donor: string | null = null; for (const h of ids) donor ??= (await tx`select bms.find_donor(${body.donor_ref ?? null},${h}) as id`)[0]!.id;
+  if (!donor) throw new Fail('DONOR_UNKNOWN'); return join(c, donor, body.queue_entry_id, 'WALK_IN');
+} });
+route({ method: 'POST', url: '/nurse/events/:id/walk-ins', perm: 'nurse.walkin', body: S.walkIn, handler: async (c) => {
+  open(await drive(c)); const { tx, body: b, user } = c; if (ageOn(b.date_of_birth) < 16) throw new Fail('UNDER_16');
+  const hash = idHash(b.id_type, b.id_number), known = (await tx`select bms.find_donor(null,${hash}) as id`)[0]!.id;
+  if (known) return join(c, known, b.queue_entry_id, 'WALK_IN');
+  const now = new Date().toISOString();
+  await tx`insert into bms.donors(donor_id,id_type,national_id_hash,national_id_enc,first_name,last_name,date_of_birth,sex,phone_number,county,sub_county,language,questionnaire_json,questionnaire_flags,consents)
+    values (${b.donor_id},${b.id_type},${hash},${encrypt(b.id_number)},${b.first_name},${b.last_name},${b.date_of_birth},${b.sex},${b.phone},${b.county},${b.sub_county ?? null},${b.language},
+      ${tx.json({ questionnaire_version: 1, completed: true, answers: b.answers, at: now, by: user.user_id })},${questionnaireFlags(b.answers)},${tx.json({ version: 1, at: now, processing: true, abroad: true, messages: false, spoken_to: user.user_id })})`;
+  const r = await join(c, b.donor_id, b.queue_entry_id, 'WALK_IN');
+  const ref = await elevated(tx, async () => (await tx`select donor_ref from bms.donors where donor_id=${b.donor_id}`)[0]!.donor_ref as string);
+  await tellDonor(tx, b.donor_id, 'donor.registered', 'reg:' + b.donor_id, { donor_ref: ref, link: link('/register') }, '/me/card'); return { ...r, donor_ref: ref };
+} });
+route({ method: 'POST', url: '/nurse/events/:id/queue/:q/start', perm: 'nurse.screen', body: S.start, handler: async (c) => {
+  open(await drive(c)); const q = await entry(c), { tx, user, body } = c;
+  if (q.screening_status === 'IN_SCREENING') { if (q.nurse_id !== user.user_id) throw new Fail('TAKEN'); return; }
+  if (q.screening_status !== 'PENDING') throw new Fail('STATE'); if (!q.arrived_at) throw new Fail('STATE');
+  const [d] = await tx`select deferral_until from bms.staff_donor_card where donor_id=${q.donor_id}`;
+  if (d!.deferral_until && d!.deferral_until > nairobiDate() && !body.acknowledge_note) throw new Fail('DEFERRAL_ACK', { until: d!.deferral_until });
+  await tx`update bms.donor_queue_entries set screening_status='IN_SCREENING', nurse_id=${user.user_id}, screening_started_at=now(), deferral_override_note=${body.acknowledge_note ?? null} where queue_entry_id=${q.queue_entry_id}`; await ping(c);
+} });
+route({ method: 'POST', url: '/nurse/events/:id/queue/:q/keep', perm: 'nurse.screen', idempotent: false, body: S.empty, handler: async (c) => { await c.tx`update bms.donor_queue_entries set screening_started_at=now() where queue_entry_id=${c.p.q} and nurse_id=${c.user.user_id} and screening_status='IN_SCREENING'`; } });
+route({ method: 'POST', url: '/nurse/events/:id/queue/:q/release', perm: 'nurse.screen', body: S.empty, handler: async (c) => {
+  await drive(c); const q = await entry(c); if (q.screening_status === 'PENDING') return; if (q.screening_status !== 'IN_SCREENING') throw new Fail('STATE');
+  await c.tx`update bms.donor_queue_entries set screening_status='PENDING', nurse_id=null, screening_started_at=null where queue_entry_id=${q.queue_entry_id}`; await ping(c);
+} });
+route({ method: 'POST', url: '/nurse/events/:id/queue/:q/answers', perm: 'nurse.screen', body: S.answers, handler: async (c) => {
+  open(await drive(c)); const q = await entry(c), { tx, user, body } = c, [d] = await tx`select questionnaire_json j from bms.staff_donor_card where donor_id=${q.donor_id}`;
+  await tx`select bms.staff_questionnaire(${q.donor_id},${tx.json({ questionnaire_version: Number(d!.j.questionnaire_version ?? 0) + 1, completed: true, answers: body.answers, at: new Date().toISOString(), by: user.user_id })},${questionnaireFlags(body.answers)})`;
+} });
+route({ method: 'POST', url: '/nurse/events/:id/queue/:q/outcome', perm: 'nurse.screen', body: S.outcome, handler: async (c) => {
+  const e = await drive(c); open(e); const q = await entry(c), { tx, user, body: b } = c;
+  if (!q.arrived_at || !['PENDING', 'IN_SCREENING'].includes(q.screening_status)) throw new Fail('STATE');
+  if (q.screening_status === 'IN_SCREENING' && q.nurse_id !== user.user_id && user.role === 'NURSE') throw new Fail('TAKEN');
+  // The idle timer may have returned the donor to the queue while this nurse was still working
+  if (q.screening_status === 'PENDING') await tx`update bms.donor_queue_entries set screening_status='IN_SCREENING', nurse_id=${user.user_id}, screening_started_at=now() where queue_entry_id=${q.queue_entry_id}`;
+  const [d] = await tx`select sex, medical_hold, blood_type, first_name from bms.staff_donor_card where donor_id=${q.donor_id}`;
+  if (b.outcome === 'CLEARED') { const why = clearanceBlocks(b, d!.sex, b.questionnaire_ok, await clinical(tx), d!.medical_hold); if (why.length) throw new Fail('NOT_CLEARABLE', { reasons: why }); }
+  else if (b.until! <= nairobiDate()) throw new Fail('INVALID', { fields: { until: 'future' } });
+  await tx`insert into bms.fitness_checks(queue_entry_id,nurse_id,haemoglobin_g_dl,hb_not_measured_reason,blood_pressure_sys,blood_pressure_dia,pulse_bpm,weight_kg,onsite_blood_type,questionnaire_ok,overall_outcome)
+    values (${q.queue_entry_id},${user.user_id},${b.hb},${b.hb_not_measured_reason ?? null},${b.sys},${b.dia},${b.pulse},${b.weight},${b.blood_type ?? null},${b.questionnaire_ok},${b.outcome})`;
+  if (b.outcome === 'CLEARED') {
+    await tx`update bms.donor_queue_entries set screening_status='CLEARED', cleared_at=now(), notified_at=now() where queue_entry_id=${q.queue_entry_id}`;
+    if (b.blood_type) await tx`select bms.set_onsite_type(${q.donor_id},${b.blood_type})`;
+    await tellDonor(tx, q.donor_id, 'donor.cleared_to_donate', 'clr:' + q.queue_entry_id, {}, '/me/events');
+  } else await defer(c, q, b.reason!, b.until!);
+  if (b.hb === null) await tellAdmin(tx, 'admin.hb_device', 'hb:' + q.queue_entry_id, `Haemoglobin could not be measured at ${e.event_name}: ${b.hb_not_measured_reason}`, '/admin/drives/' + e.event_id);
+  await ping(c);
+} });
+export async function defer(c: C, q: Row, reason: string, until: string) {
+  await c.tx`update bms.donor_queue_entries set screening_status='DEFERRED', deferral_reason=${reason}, deferral_until=${until}, notified_at=now() where queue_entry_id=${q.queue_entry_id}`;
+  await c.tx`select bms.set_deferral(${q.donor_id},${until})`;
+  await tellDonor(c.tx, q.donor_id, 'donor.deferred', `def:${q.queue_entry_id}`, { date: niceDate(until) }, '/me');
+}
+route({ method: 'POST', url: '/nurse/events/:id/queue/:q/reverse', perm: 'nurse.screen', body: S.reverse, handler: async (c) => {
+  open(await drive(c)); const q = await entry(c); if (q.screening_status !== 'CLEARED') throw new Fail('STATE'); if (c.body.until <= nairobiDate()) throw new Fail('INVALID', { fields: { until: 'future' } }); await defer(c, q, c.body.reason, c.body.until); await ping(c);
+} });
+
+route({ method: 'GET', url: '/bags/:bag/availability', perm: 'bag.lookup', handler: async ({ tx, p }) => ({ available: !(await tx`select bms.bag_taken(${String(p.bag).toUpperCase()}) as t`)[0]!.t }) });
+route({ method: 'POST', url: '/bags/next-id', perm: 'nurse.collect', body: S.empty, handler: async ({ tx }) => ({ bag_id: (await tx`select bms.next_bag_id() as id`)[0]!.id }) });
+export async function saveBag(c: C, e: Row, b: Row) {
+  const { tx, user } = c;
+  if ((b.volume_ml < 300 || b.volume_ml > 500) && !b.volume_confirmed) throw new Fail('VOLUME_CHECK');
+  if (nairobiDate(b.collection_time) < e.event_date) throw new Fail('TIME_BEFORE');
+  const [q] = await tx`select donor_id from bms.donor_queue_entries where queue_entry_id=${b.queue_entry_id} and event_id=${e.event_id}`; if (!q) throw new Fail('NOT_FOUND');
+  if ((await tx`select bms.bag_taken(${b.bag_id}) as t`)[0]!.t) throw new Fail('BAG_DUPLICATE');
+  const manual = b.entry_method === 'MANUAL'; if (manual) await annotate(tx, 'Bag number typed by hand, not scanned');
+  await tx`insert into bms.blood_bags(bag_id,donor_id,queue_entry_id,event_id,nurse_id,blood_type,volume_ml,volume_confirmed,collection_time,expiry_date,id_entry_method,onsite_tests,notes)
+    values (${b.bag_id},${q.donor_id},${b.queue_entry_id},${e.event_id},${user.user_id},${b.blood_type},${b.volume_ml},${b.volume_confirmed},${b.collection_time},${e.event_date},${b.entry_method},${tx.json(b.onsite_tests)},${b.notes ?? null})`;
+  if (manual) await annotate(tx, '');
+}
+route({ method: 'POST', url: '/nurse/events/:id/bags', perm: 'nurse.collect', body: S.bag, handler: async (c) => {
+  const e = await drive(c); open(e); await saveBag(c, e, c.body);
+  const [n] = await c.tx`select actual_bag_count from bms.drive_events where event_id=${e.event_id}`; await ping(c); return { bag_id: c.body.bag_id, bags: n!.actual_bag_count };
+} });
+route({ method: 'PATCH', url: '/nurse/events/:id/bags/:bag', perm: 'nurse.collect', body: S.bagEdit, handler: async (c) => {
+  open(await drive(c)); const b = c.body; if ((b.volume_ml < 300 || b.volume_ml > 500) && !b.volume_confirmed) throw new Fail('VOLUME_CHECK');
+  const r = await c.tx`update bms.blood_bags set volume_ml=${b.volume_ml}, volume_confirmed=${b.volume_confirmed}, blood_type=${b.blood_type}, notes=${b.notes ?? null} where bag_id=${c.p.bag} and event_id=${c.p.id} and status='COLLECTED'`; if (!r.count) throw new Fail('BAG_UNKNOWN'); await ping(c);
+} });
+route({ method: 'POST', url: '/nurse/events/:id/close', perm: 'nurse.close', body: S.close, handler: async (c) => {
+  const e = await drive(c), { tx, user } = c; open(e); const [l] = await tx`select actual_bag_count n from bms.drive_events where event_id=${e.event_id} for update`; if (l!.n !== c.body.bags) throw new Fail('COUNT_CHANGED', { bags: l!.n });
+  await tx`update bms.drive_events set status='COMPLETE', collection_closed_at=now(), collection_closed_by=${user.user_id} where event_id=${e.event_id}`;
+  await tx`update bms.donor_queue_entries set screening_status='PENDING', nurse_id=null where event_id=${e.event_id} and screening_status='IN_SCREENING'`;
+  await tx`update bms.donor_queue_entries set screening_status='NO_SHOW' where event_id=${e.event_id} and screening_status='PENDING'`;
+  await tellAdmin(tx, 'admin.drive_closed', 'closed:' + e.event_id, `Drive ${e.event_name} collection closed. ${l!.n} bags recorded.`, '/admin/drives/' + e.event_id); await ping(c);
+} });
+export async function handOver(c: C, e: Row, b: Row, supplements: string | null = null) {
+  const { tx, user } = c, ids = [...new Set<string>(b.bag_ids)];
+  const [cn] = await tx`select centre_id, name, centre_type from bms.centres where centre_id=${b.destination_id} and is_active`; if (!cn) throw new Fail('NOT_FOUND');
+  const bags = await tx`select bag_id from bms.blood_bags where bag_id in ${tx(ids)} and event_id=${e.event_id} and status='COLLECTED' for update`; if (bags.length !== ids.length) throw new Fail('STATE');
+  await tx`insert into bms.drive_handovers(handover_id,event_id,nurse_id,destination_type,destination_id,bag_count_logged,deposited_note,supplements_id) values (${b.handover_id},${e.event_id},${user.user_id},${cn.centre_type},${cn.centre_id},${ids.length},${b.deposited_note || null},${supplements})`;
+  await tx`insert into bms.drive_handover_bags ${tx(ids.map((bag_id) => ({ handover_id: b.handover_id, bag_id })))}`;
+  await tx`update bms.blood_bags set status='IN_TRANSIT', handover_id=${b.handover_id}, custody_centre_id=${cn.centre_id} where bag_id in ${tx(ids)}`;
+  await tellStaff(tx, [{ role: cn.centre_type, centre_id: cn.centre_id }], 'staff.inbound', 'in:' + b.handover_id, `${ids.length} bags inbound from ${e.event_name}. Please confirm receipt.`, `/${cn.centre_type.toLowerCase()}/receive/handover/${b.handover_id}`, true);
+  await publish(tx, 'inbound:' + cn.centre_id); await publish(tx, 'queue:' + e.event_id); return { handover_id: b.handover_id, bags: ids.length, destination: cn.name };
+}
+route({ method: 'POST', url: '/nurse/events/:id/handovers', perm: 'nurse.handover', body: S.handover, handler: async (c) => {
+  const e = await drive(c); if (e.status !== 'COMPLETE') throw new Fail('STATE'); if (c.body.destination_id !== e.nearest_centre_id) throw new Fail('STATE'); return handOver(c, e, c.body);
+} });

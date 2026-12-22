@@ -1,0 +1,11 @@
+import { build } from './app.js';
+import { env } from './env.js';
+import { sql } from './db.js';
+import { migrate } from './migrate.js';
+import { firstAdmin } from './first-admin.js';
+import { startWorker } from './worker.js';
+await migrate(); await firstAdmin();
+if (process.env.SEED_PASSWORD && process.env.TEST_SYSTEM === '1') await (await import('./seed.js')).seedOnce();
+const app = await build(); const stop = env.inlineWorker ? startWorker() : () => {};
+await app.listen({ port: env.port, host: '0.0.0.0' }); console.log(`KBBF is running on port ${env.port}`);
+for (const s of ['SIGTERM', 'SIGINT'] as const) process.once(s, async () => { stop(); const t = setTimeout(() => process.exit(0), 8000); t.unref(); await app.close(); await sql.end({ timeout: 5 }); process.exit(0); });
