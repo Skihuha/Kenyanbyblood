@@ -9,8 +9,8 @@
 │  srbtc · rbtc · admin    │◀── live events ──│  permission check        │        │  donor_api, knbts_api     │
 │  knbts · ps              │                  │  command handlers        │        │  triggers, audit, RLS     │
 │ Encrypted offline queue  │                  ├──────────────────────────┤        ├───────────────────────────┤
-└──────────────────────────┘                  │ worker: same code        ├───────▶│ Auth (server-side only)   │
-                                              │  messages, jobs, exports │        │ Storage (private files)   │
+└──────────────────────────┘                  │ worker: same code        ├───────▶│ (database only)           │
+                                              │  messages, jobs, exports │        │                           │
       KNBTS systems ── read-only API key ────▶│                          │        └───────────────────────────┘
                                               └────────┬─────────────────┘
                                                        └──▶ SMS provider · Email provider
@@ -20,14 +20,14 @@
 | Area | Choice | Why |
 |---|---|---|
 | Language | TypeScript everywhere, strict mode, Node 22 | One language; validation rules shared by form, API and offline queue |
-| Front end | React + Vite, React Router, TanStack Query, Tailwind, shadcn/ui, Red Hat Display | Tailwind and shadcn are what the KBBF website uses, so its look transfers directly. A client app rather than Next.js, because nurses must work with no server in reach. |
+| Front end | React + Vite, React Router, TanStack Query, Tailwind with our own components, Red Hat Display | Tailwind is what the KBBF website uses, so its look transfers directly. A client app rather than Next.js, because nurses must work with no server in reach. |
 | Offline | Service worker (Workbox) and IndexedDB (Dexie) | Works on Android and iOS browsers without an app store |
-| API | Fastify, Zod schemas, generated OpenAPI | Small, fast, and the KNBTS contract writes itself |
-| Database access | `postgres` driver with typed SQL (Kysely) | Transactions and context are explicit. No ORM hides what is written. |
+| API | Fastify, Zod schemas, shared with the web app | Small and fast |
+| Database access | `postgres` driver with plain SQL | Transactions and context are explicit. No ORM hides what is written. |
 | Jobs | Postgres queue (`FOR UPDATE SKIP LOCKED`) in a worker | No extra service. A message is queued in the same transaction as the event that caused it, so neither is lost. |
 | Live updates | Server-sent events fed by `LISTEN/NOTIFY`, falling back to polling every 30 s | Meets the 60-second rule. Events carry only IDs; the screen refetches through the permission check. |
-| Charts, maps, scanning | Recharts · MapLibre with OpenStreetMap-based tiles · native barcode API with a ZXing fallback | No per-view fees. Tile provider is chosen in Phase 4. |
-| Tests | Vitest, real Postgres, Playwright, axe, k6 | |
+| Charts, maps, scanning | Own SVG charts and county map · native barcode API with a jsQR fallback | Nothing to pay per view, works offline. |
+| Tests | Vitest, real Postgres, Playwright, axe, `scripts/load.ts` | |
 
 Pin exact versions with the lockfile at install time.
 
@@ -35,11 +35,10 @@ Pin exact versions with the lockfile at install time.
 
 ## Repository
 ```
-apps/web/src/{app,features/{public,auth,donor,nurse,srbtc,rbtc,admin,knbts,ps},components/ui,components/brand,offline,i18n}
-apps/server/src/{http,commands,queries,auth,jobs,notifications,db}   entrypoints: web.ts, worker.ts
-packages/shared/src/{schemas,permissions.ts,statuses.ts,rules/{eligibility,screening,expiry}.ts,errors.ts}
-supabase/{migrations,tests,seed.sql}
-e2e/   docs/plan/   render.yaml   .github/workflows/ci.yml
+apps/web/src/{pages,lib}   screens, offline queue, wording
+apps/server/src/{routes}   entrypoints: web.ts, worker-main.ts
+packages/shared/src        rules, permissions, schemas, errors
+db/{migrations,tests}   e2e/   scripts/   docs/plan/   render.yaml   .github/workflows/ci.yml
 ```
 
 ## How one write happens
@@ -68,16 +67,16 @@ e2e/   docs/plan/   render.yaml   .github/workflows/ci.yml
 ## Environments
 | | Database | Web | Data |
 |---|---|---|---|
-| Local | Supabase CLI or plain Postgres 17 | localhost | Fake seed |
+| Local | Postgres 17 | localhost | Fake seed |
 | Staging | A second Supabase project | Second Render service | Fake seed, messages captured not sent |
 | Production | The existing project | The existing Render service | Real |
 
-Production is never used for testing. CI runs on every push: types, lint, unit, database, API, browser, build, dependency audit, secret scan. Merge to `main` deploys staging. Production is a manual approval. Migrations run before the new code starts and must work with the version still running (add first, remove a release later).
+Production is never used for testing. CI runs on pull requests and on `main`: types, lint, unit, database, API, browser, build, dependency audit, secret scan. Merge to `main` deploys staging. Production is a manual approval. Migrations run before the new code starts and must work with the version still running (add first, remove a release later).
 
 ## Scale
 | Target | How it is met | Proof |
 |---|---|---|
-| 500 users at once | Stateless web instances behind Render; transaction-mode pooling for queries, one session-mode connection per instance for `LISTEN` | k6 test, Phase 11 |
+| 500 users at once | Stateless web instances behind Render; transaction-mode pooling for queries, one session-mode connection per instance for `LISTEN` | `scripts/load.ts`: 500 users, no failures (local, 22 December 2026) |
 | 400 drives a year, 5M donors, 10M bags | Mandatory indexes, keyset paging (never offset), monthly audit partitions | Load a synthetic 5M-donor set in staging and check query plans |
 | Scan answer under 500 ms | Primary-key lookup; the web region is as near the database as Render offers | Measured in e2e and production |
 | Pages under 2 s on 3G | Route-level splitting, first load under 200 KB compressed per portal, responsive AVIF/WebP images, cached shell | Lighthouse on throttled 3G in CI |

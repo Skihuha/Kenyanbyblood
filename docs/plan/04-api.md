@@ -1,6 +1,6 @@
 # 04 API
 
-Base `/api/v1`. JSON. Session cookie for people, API key for KNBTS systems. OpenAPI is generated from the Zod schemas and published at `/api/docs` to signed-in admins.
+Base `/api/v1`. JSON. Session cookie for people, API key for KNBTS systems. The routes in `apps/server/src/routes` are the reference; a generated OpenAPI page is not built yet.
 
 ## Conventions
 - Every write needs `Idempotency-Key` (UUID). Paging is by cursor. Times are ISO 8601 UTC.
@@ -93,13 +93,10 @@ Database codes: `KB001` locked → 409 · `KB002` wrong state → 409 · `KB003`
 ## Oversight
 | Route | Role |
 |---|---|
-| `GET /oversight/inventory` `/drives` `/tests` `/shortages` `/compliance` `/reports` | `KNBTS_VIEW`, `PS_OVERSIGHT`, admin |
-| `GET /governance` | `PS_OVERSIGHT`, admin |
-| `POST /governance` (report, response plan) | admin |
-| `POST /governance/{id}/decision` · `/governance/directives` | `PS_OVERSIGHT` only |
+| `GET /oversight/inventory` `/drives` `/tests` `/shortages` `/compliance` `/reports` | `KNBTS`, `PS_OVERSIGHT`, admin |
 | `GET /knbts/v1/inventory?blood_type&centre&status` · `/drives` · `/test-outcomes` | KNBTS API key, `bms_knbts` connection |
 
-Any non-GET under a KNBTS session or key returns 403 and is logged before routing, so a new route cannot forget it. Signing out and changing one's own password are the only exceptions.
+Any non-GET by the Permanent Secretary or with a KNBTS key returns 403 and is logged. KNBTS staff may write only to drives their team created. Signing out and changing one's own password are the only exceptions. The final list of routes is the code: every route declares its permission and a test covers each one.
 
 ## Live events
 `GET /api/v1/stream` sends `{topic, id}` for topics the role may see: `queue:{event}`, `inbound:{centre}`, `lab:{centre}`, `alerts`, `inventory`. It never carries names or results.

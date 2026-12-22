@@ -1,7 +1,7 @@
 # 05 Security and privacy
 
 ## Sign-in
-The browser never talks to Supabase. The server checks credentials with Supabase Auth, then issues its own session. No Supabase key or token reaches the browser.
+The browser never talks to Supabase. The server keeps its own scrypt password hashes and issues its own session. Supabase is used only as a database, and no Supabase key exists in the app.
 
 | | Donor | Nurse, SRBTC, RBTC | Admin, KNBTS, PS |
 |---|---|---|---|
@@ -19,9 +19,7 @@ The browser never talks to Supabase. The server checks credentials with Supabase
 - Password is asked again for: signing results, overrides, resolving discrepancies, exports, role changes.
 - Every sign-in, sign-out, timeout and failure is logged with address and device type.
 
-**Known gap.** Supabase's own login endpoint is public, and the hook that would count failures there needs a Team plan. A token from it is useless here, because the API accepts only its own sessions, but it could be used to test passwords. Supabase CAPTCHA, its rate limits and leaked-password checks reduce this. Reconsider if the plan is upgraded.
-
-Supabase settings applied in Phase 3: public sign-up off · minimum password 10 (the server enforces 12 for staff) · leaked-password check on · CAPTCHA on · site URL set to the real domain · automatic data API off.
+Supabase settings to apply by hand: public sign-up off · automatic data API off. The app uses neither.
 
 ## Authorisation: four walls
 1. **Route:** permission key checked on the server, tested for every role.
@@ -38,7 +36,7 @@ The interface hides what you cannot do, but only for clarity.
 | SR-2 same-person sign-off | `KB004`; override by an admin assigned to that lab, reason stored for good |
 | SR-3 donor identity | ID, phone and email only to the donor and admin. Nurses get name, type and flags. Admin sees the ID masked; "Reveal" is logged. |
 | SR-4 nurse and lab never the same | One role per account, plus `KB005` |
-| SR-5 KNBTS read-only | Refused before routing, plus a database role without write rights |
+| SR-5 KNBTS read-only | Changed by D1: KNBTS may create drives and manage its own. It can change nothing about donors, bags, tests or stock. Its API key and the Permanent Secretary can only read. |
 
 ## Protecting donors
 - **No result ever reaches a donor surface.** Donor pages use a database role that cannot read lab tables, `rejection_reason` or `medical_hold`. "Rejected" and "expired" look the same. A test scans every donor API response, template and translation file for forbidden terms.
@@ -68,14 +66,14 @@ The interface hides what you cannot do, but only for clarity.
 | Swapped or duplicate bag | Identity compared at each receipt, unique ID, mismatch holds the batch |
 | Tampering with a result | Locks, audit, nightly seal, override alerts |
 | Dishonest admin | Overrides are listed in a monthly report KNBTS sees. Admin cannot enter test results. |
-| Password guessing, code flooding | Lockout, limits, CAPTCHA, 5 tries per code, daily SMS cap per number and in total |
+| Password guessing, code flooding | Lockout, limits, 5 tries per code, daily SMS cap per number and in total |
 | Injected content | React escaping, strict content policy, no inline scripts, parameterised SQL |
 | Stolen server keys | Host secret store only, separate per environment, rotation guide, limited database roles |
 | Vulnerable packages | Lockfile, automated updates, audit in CI |
 
 ## Secrets
 Names only, in `.env.example`. Values live in Render.
-`DATABASE_URL_STAFF` `DATABASE_URL_DONOR` `DATABASE_URL_KNBTS` `DATABASE_URL_MIGRATE` (deploy step only) `SUPABASE_URL` `SUPABASE_PUBLISHABLE_KEY` `SUPABASE_SECRET_KEY` `SESSION_PEPPER` `ID_ENCRYPTION_KEYS` `ID_HASH_KEY` `CAPTCHA_SECRET` `SMS_*` `EMAIL_*` `BACKUP_*`
+`DATABASE_URL` `SESSION_PEPPER` `ID_ENCRYPTION_KEYS` `ID_HASH_KEY` `SMS_*` `EMAIL_*`
 
 Losing `ID_ENCRYPTION_KEYS` makes ID numbers unreadable for good. Two KBBF officers keep sealed copies.
 

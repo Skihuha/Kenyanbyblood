@@ -1,0 +1,8 @@
+import { expect, it } from 'vitest';
+import { words } from '../../../../scripts/words.mjs';
+import { SW } from './sw';
+/** Staff-only wording and values that are not sentences. */
+const STAFF = /^(outline|border-|I understand|Work waiting to be sent|KBBF needs to look at this|More|Send now|You have work that has not been sent|Sign out anyway|Stay signed in|Are you still there\?|Why\? This is kept with the record|No rate set|Keep these codes safe|If you lose your phone, each code|They are shown only now|Protect your account|Enter your code|Your role needs|Type one of the recovery|Open your authenticator|Turn on and continue|Use the app instead|I do not have my phone|Recovery code|Welcome to KBBF|This link no longer works|Ask KBBF for a new link|Choose a password to open|12 or more characters)/;
+it('has Swahili for every sentence a donor can meet', () => { expect(words().filter((w: string) => !SW[w] && !STAFF.test(w))).toEqual([]); });
+it('keeps every blank to fill in', () => { for (const [en, sw] of Object.entries(SW)) expect((sw.match(/\{\w+\}/g) ?? []).sort(), en).toEqual((en.match(/\{\w+\}/g) ?? []).sort()); });
+it('never names a test or a disease in either language', () => { for (const [en, sw] of Object.entries(SW)) expect(en + ' ' + sw).not.toMatch(/\b(hiv|aids|ukimwi|vvu|hepatitis|homa ya ini|syphilis|kaswende|malaria)\b/i); });

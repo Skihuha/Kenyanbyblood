@@ -1,6 +1,6 @@
 # 09 Traceability
 
-Each requirement has a test tagged with its ID (`test('FR-3.2 rejects a duplicate bag ID')`). From the phase shown onward, CI fails if that ID has no passing test.
+The planned `FR-x.y` tags on tests are not in place: tests are named by what they prove. Tagging each one is open work before launch.
 
 | Requirement | Screen | Phase |
 |---|---|---|
@@ -37,7 +37,7 @@ Each requirement has a test tagged with its ID (`test('FR-3.2 rejects a duplicat
 | SR-1 · SR-2 · SR-3 · SR-4 · SR-5 | | 7 · 8 · 3 · 2 · 3 and 9 |
 
 ## Workflow coverage
-WF-1 → Phase 4 · WF-2, WF-3 → 6 · WF-4, WF-5 → 7 · WF-6, WF-7 → 8 · Appendix A.1 → 6 · A.2 → 7 · A.3 → 3 · A.4 → 3 and 10 · A.5 → 8. Each edge-case bullet becomes one named test. Phase 1 creates the list as `test.todo` entries, and a phase cannot close while any of its entries remain.
+WF-1 → Phase 4 · WF-2, WF-3 → 6 · WF-4, WF-5 → 7 · WF-6, WF-7 → 8 · Appendix A.1 → 6 · A.2 → 7 · A.3 → 3 · A.4 → 3 and 10 · A.5 → 8. Each edge-case bullet becomes one named test. The main edge cases are tested; a one-to-one list against the workflow document is open work before launch.
 
 ## Flowchart coverage
-Donor flows 1 to 7 → A2 to A4, B1 to B6, C3 to C6. Nurse NF1 to NF4 → C. SRBTC SF1 to SF3 → D. RBTC RF1 to RF3 → E. KNBTS KF1, KF4, KF5 → G. KNBTS KF2, KF3 and escalation → F, by admin (D1). Permanent Secretary PF1 to PF4 → H.
+Donor flows 1 to 7 → A2 to A4, B1 to B6, C3 to C6. Nurse NF1 to NF4 → C. SRBTC SF1 to SF3 → D. RBTC RF1 to RF3 → E. KNBTS KF1 to KF5 → G. The Permanent Secretary's viewing flows → H; approvals and directives were withdrawn (D1).

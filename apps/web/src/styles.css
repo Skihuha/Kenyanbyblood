@@ -39,3 +39,4 @@
 @keyframes shimmer { to { background-position: -200% 0; } } .skeleton { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%) 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 @media print { header, nav, footer, .no-print { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }
+html { scroll-padding-top: 6rem; scroll-padding-bottom: 6rem; }

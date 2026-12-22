@@ -1,0 +1,20 @@
+# Creates a TEST system. Render asks for the values marked sync: false.
+services:
+  - type: web
+    name: kbbf-bms-test
+    runtime: node
+    region: frankfurt # nearest to the database in Ireland
+    plan: starter # the free plan sleeps, which does not suit a live drive
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: TEST_SYSTEM, value: "1" }
+      - { key: DATABASE_URL, sync: false }
+      - { key: SEED_PASSWORD, sync: false }
+      - { key: ID_ENCRYPTION_KEYS, sync: false }
+      - { key: SESSION_PEPPER, generateValue: true }
+      - { key: ID_HASH_KEY, generateValue: true }

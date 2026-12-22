@@ -96,7 +96,7 @@ Format: **Button** → what happens → what the person sees. If a button is not
 ## D. Sub-regional centre
 **D1 Home** Inbound, received not stored, in storage by type, expiring soon, requests. Each card opens its list.
 **D2 Receive** Scan each bag; list turns green; counter "38 of 42".
-- **Flag condition** on a bag → reason, photo → quarantined · Unknown bag: "This bag is not on this handover. Set it aside. KBBF has been told."
+- **Flag condition** on a bag → reason → quarantined · Unknown bag: "This bag is not on this handover. Set it aside. KBBF has been told."
 - **Confirm receipt** → match: received. No match: shows which are missing or extra → **Count again** or **Report difference** + note → held; "KBBF has been alerted. Do not store these bags."
 **D3 Store** Choose one or many → fridge → slot → temperature → **Save storage**. Amber outside 2 to 6: "Temperature 7.1°C is outside the recommended storage range. Please verify the fridge unit is operating correctly." + **Store anyway**. Below 0 or above 10: refused, choose another fridge. Missing fridge → **Ask KBBF to add one**.
 **D4 Storage** Fridge view or table; filter type, fridge, days left; near expiry in amber. Row → custody timeline.
@@ -126,16 +126,16 @@ Format: **Button** → what happens → what the person sees. If a button is not
 **F5 People** Donors: search by reference, phone or ID; **Reveal ID** (logged); **Suspend**; medical follow-up list. Staff: **Invite**, **Change role**, **Deactivate**, **Unlock**, **Reset second factor**, **End sessions**.
 **F6 Set-up** Centres, fridges, import, templates (preview both languages, needs approval), clinical settings, alert strip, KNBTS keys.
 **F7 Messages** Failed and held → **Resend** within 7 days.
-**F8 Reports** Drives, stock, tests, donors, overrides, compliance. Period, region, type, centre → **Run** → **PDF**, **Excel** → **Submit to Permanent Secretary**.
+**F8 Reports** Drives, stock, tests, donors, overrides, compliance. Period, region, type, centre → **Run** → **PDF**, **Excel**.
 **F9 Audit** Filter by record, person, action, date; before and after highlighted. **Export** (logged).
 **F10 Overrides** Reached from a record. Shows the original, the change and the consequence ("This unit will be withdrawn from stock") → reason → password → **Apply override**.
 
 ---
-## G. KNBTS (read-only)
-**G1 National view** map, type wall, days of stock. **G2 Drives.** **G3 Test outcomes** by lab and period, totals only. **G4 Reports and overrides report.** Buttons are only: filter, open, **Download**. No other button exists in this portal.
+## G. KNBTS
+**G1 National view** map, type wall, days of stock. **G2 Drives.** **G3 Test outcomes** by lab and period, totals only. **G4 Reports and overrides report.** **Create drive**, and on drives its own team created the same buttons as F2. Everything else is filter, open, **Download**.
 
-## H. Permanent Secretary
-**H1 Executive view** Four large numbers, map, shortages, trend. **H2 Reports** → **Acknowledge** · **Issue directive**. **H3 Shortages** type, region, severity, days left, proposed response → **Approve** (affected centres told at once) · **Return with notes**. **H4 Compliance** by centre → **Issue directive** · **Issue commendation**. **H5 Record** of every decision.
+## H. Permanent Secretary (views only)
+**H1 Dashboard** Safe units now, types running short, days of stock, map, where the blood is, collected each month, next drives, centres that need help. **H2 Drives.** **H3 Centres.** **H4 Reports** → **Download PDF** · **Download Excel**.
 
 "Days of stock left" is available units divided by a planning rate per type and region that admin sets, since the system has no hospital demand data. The screen says so.
 

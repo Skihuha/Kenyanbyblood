@@ -454,4 +454,5 @@ export const SW: Record<string, string> = {
   "Device": "Kifaa",
   "Computer": "Kompyuta",
   "Tablet": "Kompyuta kibao",
+  "Kenyan By Blood, home": "Kenyan By Blood, nyumbani",
 };

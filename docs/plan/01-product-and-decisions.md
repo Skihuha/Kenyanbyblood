@@ -8,13 +8,13 @@
 | Sub-regional agent | `SRBTC` | Receive, store, dispatch | Phone or desktop | Email + password |
 | Regional lab agent | `RBTC` | Receive, test, sign off | Desktop, phone for scanning | Email + password |
 | KBBF administrator | `KBBF_ADMIN` | Run drives, solve problems | Desktop | Email + password + authenticator |
-| KNBTS management | `KNBTS_VIEW` | See national stock and performance | Desktop | Email + password + authenticator |
-| Permanent Secretary | `PS_OVERSIGHT` | Review, approve response plans, issue directives | Desktop, tablet | Email + password + authenticator |
+| KNBTS management | `KNBTS` | See national stock and performance, and run its own drives | Desktop | Email + password + authenticator |
+| Permanent Secretary | `PS_OVERSIGHT` | See everything that is going on, on one dashboard. Views only. | Desktop, tablet | Email + password + authenticator |
 
 One account has exactly one role. This satisfies SR-4 (nobody is both nurse and lab) by construction. A second rule stops a nurse who later moves to a lab from testing a bag they collected.
 
 ## Scope
-**In:** everything in PRD Table 9 "In scope", plus the donor flows (card, find a centre, history, events), plus Permanent Secretary oversight (D1).
+**In:** everything in PRD Table 9 "In scope", plus the donor flows (card, find a centre, history, events), plus a view-only dashboard for the Permanent Secretary (D1).
 **Out, and not to be hinted at in the interface:** hospital dispatch, patients, SRBTC to SRBTC transfers, M-Pesa, platelets and plasma, forecasting, gamification, automatic regulatory submission, ongoing fridge temperature logs.
 **USSD** is mentioned in PRD 2.1 but has no requirement or flow. It is out of the MVP; the API is shaped so it can be added.
 
@@ -41,7 +41,7 @@ The Data Model requires a formal change request for any deviation. Each item bel
 | CR-13 | A delivery where nothing arrives cannot be recorded (count must exceed 0) | Zero allowed. Bag **identities** are compared as well as counts, so a swapped bag is caught. |
 | CR-14 | Overriding a result after the unit is published has no effect on inventory | The unit is withdrawn and the bag rejected at once, with an alert |
 | CR-15 | A donor whose blood failed screening could book again next month | An internal medical hold. The donor sees only "please contact KBBF"; the nurse sees "refer to the KBBF medical team". Admin also gets a list of that donor's other bags. |
-| CR-16 | The Permanent Secretary's reviews, approvals and directives have nowhere to live | `governance_items`, separate from blood records |
+| CR-16 | Withdrawn on 22 December 2026: the Permanent Secretary only views, so nothing needs storing | None |
 
 ## Other contradictions settled
 - **Blood type mismatch.** WF-7 says alert and continue; the Data Model says wait for a supervisor. We wait.
@@ -60,3 +60,32 @@ Held in `bms.settings`, editable by admin with a written justification, audited,
 `hb_min_f 12.5` · `hb_min_m 13.0` · `hb_min_other 13.0` · `hb_absolute_min 7.0` · `weight_min 50` · `weight_absolute_min 45` · `bp_sys 90–180` · `bp_dia 60–110` · `pulse 40–120` · `clearance_policy STRICT` · `donation_interval_months M3 F4 O4` · `age_min 16` · `age_max 65 (first-time warning only)` · `expiry_days 35` · `near_expiry_days 3`
 
 The absolute minimums, the age of 16 and the 35 days are also fixed in the database, so a settings mistake cannot remove them.
+
+## Answers from KBBF, 22 December 2026
+| # | Answer |
+|---|---|
+| D1 | KBBF and KNBTS both create drives. KNBTS manages only the drives its own team created. The Permanent Secretary views a dashboard and changes nothing. |
+| D2, D3 | Use published medical rules. The values and sources are below. |
+| D8 | Ireland is acceptable for the test system. It stays open for real donors. |
+| Repository | Stays public while building, then KBBF makes it private. |
+
+### Where the medical values come from
+| Rule | Value | Source |
+|---|---|---|
+| Haemoglobin | 12.5 g/dL women, 13.0 men (13.0 when sex is recorded as other) | [WHO donor selection guidelines](https://www.ncbi.nlm.nih.gov/books/NBK138219/) |
+| Weight | 50 kg | [WHO, who can give blood](https://www.who.int/campaigns/world-blood-donor-day/2018/who-can-give-blood), [Kenyan guidance](https://stacks.cdc.gov/view/cdc/13727/cdc_13727_DS1.pdf) |
+| Time between donations | 3 months men, 4 months women (4 when other) | [WHO](https://www.ncbi.nlm.nih.gov/books/NBK138219/), [The Standard, Kenya](https://www.standardmedia.co.ke/health/health-science/article/2001499297/what-you-need-to-know-before-you-donate-blood) |
+| Suggested deferral | infection 14 days, tattoo or piercing 6 months, minor dental 24 hours, major dental 1 month, major surgery 12 months | [WHO](https://www.ncbi.nlm.nih.gov/books/NBK138208/) |
+
+These are published rules, not a doctor's approval. The administrator sees a warning until a medical advisor's approval is recorded in Set-up. **Real donors must wait for it.**
+
+## Changes made while building
+| Planned | Built | Why |
+|---|---|---|
+| Supabase Auth | The server keeps its own password hashes (scrypt) in `bms.user_credentials` | Closes the "known gap": there is no second public login door to guess passwords at |
+| Four database addresses | One `DATABASE_URL`; each transaction drops to `bms_staff`, `bms_donor` or `bms_knbts` before touching data | One secret instead of four, same walls between roles |
+| Kysely, shadcn/ui, Recharts, MapLibre | Typed SQL with `postgres`; own components, charts and Kenya county map | Smaller app, exact website look, no map tiles to pay for. Directions open Google Maps. |
+| Uploading drive photos and condition photos | Drive photos come from a library; conditions are written | No file storage to secure yet |
+| Separate worker service | Runs inside the web service unless `INLINE_WORKER=0` | One service is enough for testing |
+| Swahili everywhere | Donor, public and sign-in pages. Staff screens are in English. | The rule covers donor screens. The Swahili is a draft and needs a fluent reviewer. |
+| Travel question names malaria | Says "illness from mosquito bites" | No donor page may name a disease |

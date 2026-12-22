@@ -1,12 +1,9 @@
 # 03 Database
 
-`schema.sql` is the source of truth. It runs clean on PostgreSQL 16 and passes the 46 checks in `schema.test.sql`, executed as the same restricted role the API will use. Production is Postgres 17: Phase 2 repeats the checks there before anything else is built.
+The migrations in `db/migrations` are the source of truth; `schema.sql` here is the original draft. They run on PostgreSQL 17 and pass the checks in `db/tests` as the restricted roles.
 
 ```bash
-createdb bms_plan_test
-```
-```bash
-psql -v ON_ERROR_STOP=1 -d bms_plan_test -f schema.sql -f schema.test.sql
+npm run test:db
 ```
 
 ## Layout
@@ -17,7 +14,7 @@ psql -v ON_ERROR_STOP=1 -d bms_plan_test -f schema.sql -f schema.test.sql
 | `knbts_api` | National totals only, no people | `bms_knbts`, `bms_staff` |
 | `public` | Empty. Supabase's automatic API is switched off. | nobody |
 
-Phase 2 adds login roles for each (`bms_staff_login` and so on), each with its own password and connection string.
+One login switches to the right role at the start of each transaction.
 
 **Donor writes.** `bms_donor` has no table rights. It calls a short list of `SECURITY DEFINER` functions in `donor_api`: `register`, `submit_questionnaire`, `update_contact`, `pre_register`, `withdraw`, `save_event`, `join_waitlist`. Each acts only on the signed-in donor. Phase 2 writes and tests them.
 
@@ -28,7 +25,7 @@ Phase 2 adds login roles for each (`bms_staff_login` and so on), each with its o
 | Drives | `drive_events`, `drive_event_nurses`, `drive_slots`, `drive_waitlist`, `saved_events`, `donor_queue_entries`, `fitness_checks` |
 | Custody | `blood_bags`, `bag_transitions`, `bag_id_counters`, `drive_handovers`, `drive_handover_bags`, `srbtc_storage`, `transfer_requests`, `srbtc_transfers`, `srbtc_transfer_bags`, `rbtc_receipts`, `discrepancies` |
 | Lab and stock | `test_catalogue`, `lab_test_results`, `blood_inventory` |
-| System | `audit_log`, `commands`, `notifications`, `notification_templates`, `settings`, `job_runs`, `governance_items` |
+| System | `audit_log`, `commands`, `notifications`, `notification_templates`, `settings`, `job_runs` |
 
 ## Life of a bag
 ```
