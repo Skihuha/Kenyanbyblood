@@ -28,7 +28,8 @@ export const idHash = (type: string, n: string) => createHmac('sha256', env.idHa
 export const sha = (s: string) => createHash('sha256').update(s).digest();
 export const same = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
 
-const keys = env.idKeys.split(',').map((x) => { const i = x.indexOf(':'); return { v: Number(x.slice(0, i)), k: Buffer.from(x.slice(i + 1), 'base64') }; });
+/** A single key without a number, as Render generates it, is version 1. */
+const keys = (env.idKeys.includes(':') ? env.idKeys : '1:' + env.idKeys).split(',').map((x) => { const i = x.indexOf(':'); return { v: Number(x.slice(0, i)), k: Buffer.from(x.slice(i + 1), 'base64') }; });
 if (keys.some((k) => k.k.length !== 32 || !(k.v > 0 && k.v < 256))) throw new Error('ID_ENCRYPTION_KEYS must be version:base64 pairs of 32-byte keys.');
 export function encrypt(s: string) {
   const { v, k } = keys.at(-1)!; const iv = randomBytes(12), c = createCipheriv('aes-256-gcm', k, iv);

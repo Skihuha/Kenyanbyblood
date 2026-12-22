@@ -4,7 +4,7 @@ services:
     name: kbbf-bms-test
     runtime: node
     region: frankfurt # nearest to the database in Ireland
-    plan: starter # the free plan sleeps, which does not suit a live drive
+    plan: free # sleeps after 15 quiet minutes; use starter or larger before a live drive
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz
@@ -15,6 +15,7 @@ services:
       - { key: TEST_SYSTEM, value: "1" }
       - { key: DATABASE_URL, sync: false }
       - { key: SEED_PASSWORD, sync: false }
-      - { key: ID_ENCRYPTION_KEYS, sync: false }
       - { key: SESSION_PEPPER, generateValue: true }
       - { key: ID_HASH_KEY, generateValue: true }
+      - { key: ID_ENCRYPTION_KEYS, generateValue: true }
+      - { key: DB_POOL, value: "5" } # Supabase's free session pooler allows 15 connections; two versions overlap during a deploy

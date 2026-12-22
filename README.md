@@ -30,10 +30,7 @@ Open http://localhost:8090. Accounts are `admin`, `knbts`, `ps`, `nurse1`, `sub.
 
 ## Put a test system on Render
 1. Supabase: turn off public sign-up and the automatic data API. Copy the **Session pooler** address (Project, Connect).
-2. Render: **New, Blueprint**, choose this repository. It reads `render.yaml` and asks for `DATABASE_URL`, `SEED_PASSWORD` (your own, 12 or more characters) and `ID_ENCRYPTION_KEYS`. Make the last one with the command below and keep two sealed copies.
-```bash
-echo "1:$(openssl rand -base64 32)"
-```
+2. Render: **New, Blueprint**, choose this repository. It reads `render.yaml` and asks for `DATABASE_URL` and `SEED_PASSWORD` (your own, 12 or more characters). Render makes the other keys. The free plan sleeps after 15 quiet minutes, so reminders and daily jobs wait until someone opens the site; move to a paid plan before a live drive.
 3. Open the address. The database fills itself with invented people. Sign in as `admin@demo.kbbf.test` with your `SEED_PASSWORD`.
 
 For real donors, use a new empty database, set `TEST_SYSTEM=0`, leave `SEED_PASSWORD` empty, and set `FIRST_ADMIN_EMAIL` and `FIRST_ADMIN_PASSWORD`. See [.env.example](.env.example).
