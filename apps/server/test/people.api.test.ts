@@ -39,6 +39,15 @@ describe('staff accounts', () => {
       expect((await k.client().call('POST', '/auth/login', { identifier: email, password: 'mlima-kenya-theluji-4' })).body.next).toBe('home');
     } finally { env.emailCodes = false; }
   });
+  it('lets invented practice accounts in with a password, never on the real system, and sends them nothing', async () => {
+    const { env } = await import('../src/env.js'), { sendEmail } = await import('../src/notify.js'), r = await w.admin.call('POST', '/admin/staff', { full_name: 'Practice Admin', email: 'practice@demo.kbbf.test', role: 'KBBF_ADMIN' }), pw = 'tembo-anaruka-juu-5', was = env.testSystem, real = globalThis.fetch; let sent = 0;
+    env.emailCodes = true; env.emailProvider = 'resend'; globalThis.fetch = (async () => { sent++; return new Response('{"id":"m1"}'); }) as typeof fetch;
+    try {
+      expect((await k.client().call('POST', '/auth/invite/accept', { token: r.body.invite_url.split('/').pop(), password: pw })).body.next).toBe('home');
+      env.testSystem = false; expect((await k.client().call('POST', '/auth/login', { identifier: 'practice@demo.kbbf.test', password: pw })).body.next).toBe('code');
+      expect(await sendEmail('practice@demo.kbbf.test', 's', 'b')).toBe('captured'); expect(sent).toBe(0); expect(await sendEmail('someone@test.invalid', 's', 'b')).toBe('m1'); expect(sent).toBe(1);
+    } finally { env.emailCodes = false; env.emailProvider = 'capture'; env.testSystem = was; globalThis.fetch = real; }
+  });
   it('ends sessions at once on role change and deactivation', async () => { const c = k.client(); await c.call('POST', '/auth/login', { identifier: email, password: 'mlima-kenya-theluji-4' }); expect((await c.call('GET', '/nurse/events')).status).toBe(200); await w.admin.call('POST', `/admin/staff/${id}/role`, { role: 'RBTC', centre_id: w.lab }); expect((await c.call('GET', '/nurse/events')).status).toBe(401); await w.admin.call('POST', `/admin/staff/${id}/active`, { is_active: false }); expect((await c.call('POST', '/auth/login', { identifier: email, password: 'mlima-kenya-theluji-4' })).status).toBe(401); expect((await w.admin.call('POST', `/admin/staff/${w.admin.user_id}/active`, { is_active: false })).status).toBe(403); });
   it('answers a forgotten password the same way for anyone', async () => { const a = await k.client().call('POST', '/auth/password/forgot', { identifier: 'nobody@test.invalid' }), b = await k.client().call('POST', '/auth/password/forgot', { identifier: 'second@test.invalid' }); expect(a.raw).toBe(b.raw); });
 });

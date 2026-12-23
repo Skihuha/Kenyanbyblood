@@ -2,7 +2,7 @@ import { HOME, PERMISSIONS, type Role, S, ageOn, can, cleanPhone, errorText, que
 import { type C, COOKIE, Fail, Go, openSession, readSession, route, setCookie } from '../http.js';
 import { checkPassword, encrypt, hashPassword, idHash, pepper, readTicket, same, sha, sixDigits, ticket, token, weakPassword } from '../crypto.js';
 import { type Row, type Tx } from '../db.js';
-import { link, tellAdmin, tellDonor } from '../notify.js';
+import { invented, link, tellAdmin, tellDonor } from '../notify.js';
 import { env } from '../env.js';
 import { type GooglePerson, type Trip, begin, finish, googleOn, safeNext, seal, unseal } from '../google.js';
 
@@ -16,8 +16,9 @@ const setPassword = async (tx: Tx, user_id: string, p: string) => tx`insert into
   on conflict (user_id) do update set password_hash=excluded.password_hash, password_changed_at=now()`;
 export const endSessions = (tx: Tx, user_id: string, reason: string, except: string | null = null) =>
   tx`update bms.app_sessions set ended_at=now(), end_reason=${reason} where user_id=${user_id} and ended_at is null and session_id is distinct from ${except}`;
-/** Administrators and oversight also type a code sent to their email, once email really sends (D12). */
-const needsCode = (u: Row) => !!u.mfa_required && !!u.email && env.emailCodes;
+/** Administrators and oversight also type a code sent to their email, once email really sends (D12).
+ *  Invented accounts on a practice system have no inbox, so a password is enough for them there and only there. */
+const needsCode = (u: Row) => !!u.mfa_required && !!u.email && env.emailCodes && !(env.testSystem && invented(u.email));
 
 async function start(c: C, u: Row, trusted = false) {
   const t = token(), code = !trusted && needsCode(u); await openSession(c.tx, u as any, t, c.req, !code); setCookie(c.reply, t, u.role);
