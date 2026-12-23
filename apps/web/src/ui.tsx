@@ -2,7 +2,7 @@ import { AlertTriangle, ArrowRight, Check, CheckCircle2, ChevronRight, CircleX, 
 import { type ButtonHTMLAttributes, type ComponentType, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link, type LinkProps } from 'react-router-dom';
-import { BAG_LABEL, type BagStatus, BLOOD_TYPES, COUNTIES } from '@kbbf/shared';
+import { BAG_LABEL, type BagStatus, BLOOD_TYPES, COUNTIES, SUB_COUNTIES } from '@kbbf/shared';
 import { ApiError, download } from './lib/api';
 import { t } from './lib/i18n';
 export type Icon = ComponentType<{ size?: number | string; className?: string; strokeWidth?: number; 'aria-hidden'?: boolean }>;
@@ -35,6 +35,8 @@ export const Input = ({ label, hint, error, className, onValue, ...p }: Base & I
 export const Area = ({ label, hint, error, className, onValue, ...p }: Base & TextareaHTMLAttributes<HTMLTextAreaElement>) => <Field {...{ label, hint, error, className }}>{(a) => <textarea {...a} {...p} className="in" onChange={(e) => onValue?.(e.target.value)} />}</Field>;
 export const Select = ({ label, hint, error, className, onValue, options, empty, ...p }: Base & SelectHTMLAttributes<HTMLSelectElement> & { options: readonly (string | { v: string; l: string })[]; empty?: string }) => <Field {...{ label, hint, error, className }}>{(a) => <select {...a} {...p} className="in" onChange={(e) => onValue?.(e.target.value)}>{empty !== undefined && <option value="">{t(empty)}</option>}{options.map((o) => (typeof o === 'string' ? <option key={o} value={o}>{o}</option> : <option key={o.v} value={o.v}>{t(o.l)}</option>))}</select>}</Field>;
 export const County = (p: Base & { value: string; empty?: string }) => <Select empty="Choose a county" {...p} options={COUNTIES} />;
+/** Only the sub-counties of the county that is chosen, so a wrong pair cannot be picked. */
+export const SubCounty = ({ county, ...p }: Base & { value: string; county: string; empty?: string }) => <Select key={county} empty={county ? 'Choose a sub-county' : 'Choose the county first'} disabled={!county} {...p} options={(SUB_COUNTIES as Record<string, readonly string[]>)[county] ?? []} />;
 export function Password({ label, ...p }: Base & InputHTMLAttributes<HTMLInputElement>) { const [show, set] = useState(false); return <div><Input label={label} {...p} type={show ? 'text' : 'password'} /><label className="mt-2 inline-flex min-h-8 items-center gap-2 text-sm"><input type="checkbox" className="size-4" checked={show} onChange={() => set(!show)} />{t('Show password')}</label></div>; }
 export const Tick = ({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) => <label className="flex min-h-12 items-start gap-3 rounded-lg border border-line p-3 has-checked:border-green has-checked:bg-tint-green"><input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} /><span className="text-ink">{tr(children)}</span></label>;
 export function Tiles<T extends string>({ label, value, onChange, options, cols = 'grid-cols-3', big, hideLabel }: { label: string; value: T | null; onChange: (v: T) => void; options: readonly { v: T; l: ReactNode; sub?: string; off?: boolean }[]; cols?: string; big?: boolean; hideLabel?: boolean }) {

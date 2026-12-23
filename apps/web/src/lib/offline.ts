@@ -29,7 +29,7 @@ export const useRemembered = <T = Any,>(url: string | null, every = 30_000) => u
 /** Sends now if it can. Without signal, or while older work is still waiting, it joins the line so order is kept. */
 export async function submit<T = Any>(o: { kind: string; method?: string; url: string; body: Any; label: string }): Promise<T & { queued?: boolean }> {
   const op: Op = { id: uuid(), user: me, method: 'POST', at: new Date().toISOString(), ...o };
-  if (!s.ops.length) try { const r = await api<Any>(op.method, op.url, op.body, { key: op.id }); if (!s.online) put({ online: true }); void qc.invalidateQueries(); return r; } catch (e) { if (!(e as ApiError).offline) throw e; put({ online: false }); }
+  if (!s.ops.length) try { const r = await api<Any>(op.method, op.url, op.body, { key: op.id }); if (!s.online) put({ online: true }); /* The next page must see the new state, or it would send the person back. */ await Promise.race([qc.invalidateQueries(), new Promise((ok) => setTimeout(ok, 4000))]); return r; } catch (e) { if (!(e as ApiError).offline) throw e; put({ online: false }); }
   await db.outbox.add({ id: op.id, user: me, box: await seal(op) }); put({ ops: await load() }); void flush(); return { queued: true } as T & { queued: boolean };
 }
 let running = false;

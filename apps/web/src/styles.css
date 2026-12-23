@@ -34,6 +34,8 @@
 }
 @keyframes wave { to { transform: translateX(-80px); } } .wave { animation: wave 5s linear infinite; }
 @keyframes pulse-ring { from { transform: scale(1); opacity: .7; } to { transform: scale(3); opacity: 0; } } .pulse-ring { animation: pulse-ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ecg { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } } .ecg { animation: ecg 3.2s linear infinite; } .ecg.slow { animation-duration: 6s; }
+@keyframes heart { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 28% { transform: scale(1.05); } } .heart { animation: heart 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes rise { from { transform: translateY(12px); } } .rise { animation: rise .45s ease-out; }
 @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.08); } } .pop { animation: pop .5s ease-out; }
 @keyframes shimmer { to { background-position: -200% 0; } } .skeleton { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%) 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }

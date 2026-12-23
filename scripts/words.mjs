@@ -1,6 +1,6 @@
 /** Lists the English a donor can see. Used once per wording change to keep the Swahili dictionary complete. */
 import { readFileSync } from 'node:fs';
-const F = ['pages/donor.tsx', 'pages/public.tsx', 'pages/auth.tsx', 'health.tsx', 'shell.tsx', 'me.tsx', 'ui.tsx', 'visuals.tsx', 'lib/format.ts'], out = new Set();
+const F = ['pages/donor.tsx', 'pages/public.tsx', 'pages/auth.tsx', 'health.tsx', 'shell.tsx', 'me.tsx', 'ui.tsx', 'visuals.tsx', 'charts.tsx', 'drive-calendar.tsx', 'pages/visit.tsx', 'pages/shared.tsx', 'lib/format.ts'], out = new Set();
 export const words = () => { for (const f of F) { const s = readFileSync(new URL('../apps/web/src/' + f, import.meta.url), 'utf8'), add = (x) => { x = x?.replace(/\\'/g, "'").trim(); if (x && /[a-z]{2}/.test(x) && !/^[a-z-]+(:|$)|[<>#]|\$\{|=>|^\/|^[a-z]+[-_/.][\w-]|px|rounded|flex|className/.test(x)) out.add(x); };
   for (const m of s.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'/g)) add(m[1]); for (const m of s.matchAll(/\bt\(\s*"([^"]*)"/g)) add(m[1]);
   for (const m of s.matchAll(/\b(?:title|label|text|sub|hint|yes|no|empty|why|l|placeholder)(?:=|: ?)\{?(?:"([^"]+)"|'((?:[^'\\]|\\.)+)')/g)) add(m[1] ?? m[2]);
