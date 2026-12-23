@@ -1,6 +1,8 @@
-# Invented passwords typed by one test for invented people. Exact lines only, so anything new is still caught.
+# Invented passwords typed by the tests for invented people. Exact lines only, so anything new is still caught.
 15145e5a87d2a79c80046d473f63f5560c60519c:apps/server/test/people.api.test.ts:generic-api-key:10
 15145e5a87d2a79c80046d473f63f5560c60519c:apps/server/test/people.api.test.ts:generic-api-key:17
 15145e5a87d2a79c80046d473f63f5560c60519c:apps/server/test/people.api.test.ts:generic-api-key:29
 15145e5a87d2a79c80046d473f63f5560c60519c:apps/server/test/people.api.test.ts:generic-api-key:36
 15145e5a87d2a79c80046d473f63f5560c60519c:apps/server/test/people.api.test.ts:generic-api-key:5
+f661dc561c7c7d8116003bdaf2cb1009e16d2958:apps/server/test/people.api.test.ts:generic-api-key:39
+f661dc561c7c7d8116003bdaf2cb1009e16d2958:apps/server/test/mobilisation.api.test.ts:generic-api-key:84
