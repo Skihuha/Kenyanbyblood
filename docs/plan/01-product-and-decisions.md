@@ -7,9 +7,9 @@
 | Nurse / phlebotomist | `NURSE` | Screen, collect and hand over, 20 to 50 donors a day | Phone or tablet, poor signal | Email + password |
 | Sub-regional agent | `SRBTC` | Receive, store, dispatch | Phone or desktop | Email + password |
 | Regional lab agent | `RBTC` | Receive, test, sign off | Desktop, phone for scanning | Email + password |
-| KBBF administrator | `KBBF_ADMIN` | Run drives, solve problems | Desktop | Email + password + authenticator |
-| KNBTS management | `KNBTS` | See national stock and performance, and run its own drives | Desktop | Email + password + authenticator |
-| Permanent Secretary | `PS_OVERSIGHT` | See everything that is going on, on one dashboard. Views only. | Desktop, tablet | Email + password + authenticator |
+| KBBF administrator | `KBBF_ADMIN` | Run drives, solve problems | Desktop | Google, or email + password + a code by email |
+| KNBTS management | `KNBTS` | See national stock and performance, and run its own drives | Desktop | Google, or email + password + a code by email |
+| Permanent Secretary | `PS_OVERSIGHT` | See everything that is going on, on one dashboard. Views only. | Desktop, tablet | Google, or email + password + a code by email |
 
 One account has exactly one role. This satisfies SR-4 (nobody is both nurse and lab) by construction. A second rule stops a nurse who later moves to a lab from testing a bag they collected.
 
@@ -101,4 +101,5 @@ These are published rules, not a doctor's approval. The administrator sees a war
 | D16 | **Donor card by email** after each donation, as KBBF asked. The English wording is active; the Swahili waits for a reviewer. |
 | D17 | "1.63 lives" in the request is read as "1 to 3 lives": the site keeps its own published words, up to 3 people for each donation. |
 | D18 | A donor who signs up with Google does not also need a phone code. Their number is marked unverified and the nurse sees their ID on the day. |
+| D19 | **Phone numbers when no SMS service is connected.** On a real system without an SMS account, a number is taken as typed and marked unchecked, so that people can register now. The nurse checks the ID on the day. A record made by a nurse can never be claimed this way: that always needs a code. |
 | Still open | D8 allowed storage in Ireland for the test system. Real donor data there needs KBBF's legal confirmation. |

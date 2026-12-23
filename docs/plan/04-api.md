@@ -28,9 +28,9 @@ Database codes: `KB001` locked → 409 · `KB002` wrong state → 409 · `KB003`
 | `GET /public/centres?lat&lng` or `?county` | Centres by distance. Location is used and not stored. |
 | `GET /public/impact` | Totals for the home page, cached 10 minutes |
 | `POST /auth/register/start` · `/verify` · `/complete` | Phone code, then the donor record |
-| `POST /auth/login` · `/mfa` · `/logout` · `/heartbeat` | Session handling |
+| `POST /auth/login` · `/email-code` · `/logout` · `/heartbeat` | Session handling |
 | `POST /auth/password/forgot` · `/reset` | Same answer whether or not the account exists |
-| `POST /auth/invite/accept` · `/auth/mfa/enrol` · `/auth/claim` | Staff onboarding; walk-in donor claims an account |
+| `POST /auth/invite/accept` · `GET /auth/google` and `/auth/google/callback` · `/auth/claim` | Staff onboarding; walk-in donor claims an account |
 | `GET /me` | Who I am, permissions, language, unread count |
 
 ## Donor (`DONOR`, own data only, through `bms_donor`)

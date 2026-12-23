@@ -6,6 +6,8 @@ The migrations in `db/migrations` are the source of truth; `schema.sql` here is 
 npm run test:db
 ```
 
+> **23 December 2026:** migrations 0005 and 0006 add `user_identities` (Google), the phlebotomist role, sub-counties, team joining, health answers per visit, the donor card message and `knbts_api.statistics`. The full list of tables is in [tables.md](tables.md).
+
 ## Layout
 | Schema | Holds | Who can reach it |
 |---|---|---|

@@ -7,7 +7,7 @@ The browser never talks to Supabase. The server keeps its own scrypt password ha
 |---|---|---|---|
 | Identifier | Phone | Email | Email |
 | Password | 10+, checked against known leaks | 12+, same check | 12+, same check |
-| Second factor | SMS code for new phone and reset | Authenticator, optional (D9) | Authenticator, mandatory at first sign-in, recovery codes |
+| Second factor | SMS code for new phone and reset | Google, or password alone | Google, or password with a code sent to the work email (once an email service is connected; D12) |
 | Idle limit | 30 days (60 minutes for card and history on shared devices: "This is not my phone") | **30 minutes** | **60 minutes** |
 | Absolute limit | 90 days | 12 hours | 12 hours |
 | Account creation | Self, or claim a walk-in record by phone code | Admin invitation, link valid 48 h | Admin invitation |

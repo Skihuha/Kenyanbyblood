@@ -89,5 +89,15 @@ Every phase also requires: `npm run check` green · new routes in the permission
 
 **Launch gate:** D2 to D8 signed · legal items in 05 closed · backups proven · paper and digital agree on every bag · KBBF, medical advisor and KNBTS sign off.
 
+## Phases 13 to 18 · Blood mobilisation release
+Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md). Evidence is the automated run named on each line.
+
+- [x] **13 Database.** Phlebotomist, drive teams, Google identities, sub-counties, answers per visit, statistics. `npm run test:db`
+- [x] **14 Server.** Every new route with its permission; Google sign-in; email code; card email; starting fresh. `npm run test:api`
+- [x] **15 Donor.** Calendar home, pre-register, register at the drive, Mkenya Damu card. `e2e/journey.spec.ts` parts 2, 3, 8
+- [x] **16 Drive team and centres.** Team on the drive, join, answers reviewed, phlebotomist, own records, bags adding up at the centre. `e2e/journey.spec.ts` parts 1, 4, 5, 6
+- [x] **17 Statistics.** `e2e/pages.spec.ts` opens them for all three roles at phone and desktop size with accessibility checks
+- [~] **18 Real use.** **Missing:** the steps in [go-live.md](../go-live.md), which need KBBF's own accounts, and the launch gate of phase 12
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

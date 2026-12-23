@@ -1,4 +1,5 @@
-# Creates a TEST system. Render asks for the values marked sync: false.
+# Render asks for the values marked sync: false when the service is first made. Later ones are added by hand under Environment.
+# From practice to real: docs/go-live.md
 services:
   - type: web
     name: kbbf-bms-test
@@ -12,9 +13,14 @@ services:
     envVars:
       - { key: NODE_VERSION, value: "22" }
       - { key: NODE_ENV, value: production }
-      - { key: TEST_SYSTEM, value: "1" }
+      - { key: TEST_SYSTEM, sync: false } # 1 for practice, 0 for real donors. Not fixed here, so an update never turns practice mode back on.
       - { key: DATABASE_URL, sync: false }
       - { key: SEED_PASSWORD, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: EMAIL_PROVIDER, sync: false }
+      - { key: EMAIL_RESEND_API_KEY, sync: false }
+      - { key: EMAIL_FROM, sync: false }
       - { key: SESSION_PEPPER, generateValue: true }
       - { key: ID_HASH_KEY, generateValue: true }
       - { key: ID_ENCRYPTION_KEYS, generateValue: true }
