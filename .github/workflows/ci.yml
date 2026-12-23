@@ -1,6 +1,6 @@
 name: Checks
-# Runs on pull requests, on main and by hand, so a private repository does not use up its free minutes.
-on: { pull_request: {}, push: { branches: [main] }, workflow_dispatch: {} }
+# Runs on pull requests, on main, on the branch Render deploys (Render only sees checks made on its own branch), and by hand.
+on: { pull_request: {}, push: { branches: [main, claude/elegant-ride-1xk476] }, workflow_dispatch: {} }
 concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
