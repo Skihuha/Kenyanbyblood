@@ -40,20 +40,9 @@ export function decrypt(b: Buffer) {
   const d = createDecipheriv('aes-256-gcm', k.k, b.subarray(1, 13)); d.setAuthTag(b.subarray(13, 29));
   return Buffer.concat([d.update(b.subarray(29)), d.final()]).toString('utf8');
 }
-export function ticket(phone: string, minutes = 60) { const b = Buffer.from(JSON.stringify({ phone, exp: Date.now() + minutes * 60_000 })).toString('base64url'); return `${b}.${pepper('ticket' + b).toString('base64url')}`; }
-export function readTicket(t: string): string | null {
+/** Proof that a phone number was checked, or that this system cannot send codes yet and the number is unchecked. */
+export function ticket(phone: string, checked = true, minutes = 60) { const b = Buffer.from(JSON.stringify({ phone, checked, exp: Date.now() + minutes * 60_000 })).toString('base64url'); return `${b}.${pepper('ticket' + b).toString('base64url')}`; }
+export function readTicket(t: string): { phone: string; checked: boolean } | null {
   const [b, m] = t.split('.'); if (!b || !m || !same(pepper('ticket' + b), Buffer.from(m, 'base64url'))) return null;
-  const v = JSON.parse(Buffer.from(b, 'base64url').toString()); return v.exp > Date.now() ? v.phone : null;
-}
-const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-export const newTotpSecret = () => Array.from(randomBytes(32), (b) => B32[b % 32]).join('');
-export function totp(secret: string, step = Math.floor(Date.now() / 30_000)) {
-  let bits = ''; for (const c of secret) bits += B32.indexOf(c).toString(2).padStart(5, '0');
-  const key = Buffer.from(bits.match(/.{8}/g)!.map((x) => parseInt(x, 2))), msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(step));
-  const h = createHmac('sha1', key).update(msg).digest(), o = h[19]! & 15; return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-}
-/** Returns the matched time step, so the caller can refuse to accept the same code twice. */
-export function checkTotp(secret: string, code: string, last: number) {
-  const now = Math.floor(Date.now() / 30_000);
-  return [now, now - 1, now + 1].find((s) => s > last && same(Buffer.from(totp(secret, s)), Buffer.from(code.padEnd(6).slice(0, 6)))) ?? null;
+  const v = JSON.parse(Buffer.from(b, 'base64url').toString()); return v.exp > Date.now() ? v : null;
 }

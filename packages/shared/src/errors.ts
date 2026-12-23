@@ -8,7 +8,7 @@ export const ERRORS = {
   RATE_LIMITED: { status: 429, en: ['Too many attempts.', 'Wait a few minutes and try again.'], sw: ['Umejaribu mara nyingi.', 'Subiri dakika chache kisha ujaribu tena.'] },
   FORBIDDEN: { status: 403, en: ['Your account cannot do this.', 'If you need it for your work, contact KBBF administration.'], sw: ['Akaunti yako haiwezi kufanya hivi.', 'Wasiliana na KBBF.'] },
   REAUTH: { status: 403, en: ['Please confirm your password to continue.', 'Enter your password.'] },
-  MFA_NEEDED: { status: 401, en: ['Enter the code from your authenticator app.', 'Open the app and type the 6 digits.'] },
+  MFA_NEEDED: { status: 401, en: ['Enter the code we sent to your email.', 'Open the email from KBBF and type the 6 digits.'] },
   CODE_WRONG: { status: 422, en: ['That code is not right, or it has expired.', 'Check the code, or ask for a new one.'], sw: ['Nambari hiyo si sahihi au imeisha muda.', 'Angalia tena, au omba nyingine.'] },
   CODE_WAIT: { status: 429, en: ['A code was sent less than a minute ago.', 'Wait a moment before asking for another.'], sw: ['Nambari imetumwa chini ya dakika moja iliyopita.', 'Subiri kidogo kabla ya kuomba nyingine.'] },
   LINK_EXPIRED: { status: 422, en: ['This link has expired or was already used.', 'Ask KBBF administration for a new one.'] },
@@ -48,6 +48,10 @@ export const ERRORS = {
   DRIVE_CLOSED: { status: 409, en: ['Collection for this drive has been closed. Contact KBBF administration if a correction is needed.', 'Contact KBBF.'] },
   TIME_INVALID: { status: 422, en: ['The collection time must be on the drive date and not in the future.', 'Correct the time.'] },
   EXPIRED: { status: 409, en: ['This bag has passed its expiry date.', 'It must be discarded. Do not enter results.'] },
+  NEEDS_PHLEBOTOMIST: { status: 422, en: ['Assign at least one phlebotomist before publishing.', 'Only a phlebotomist can record a bag, so a drive without one cannot collect blood.'] },
+  NOT_TODAY: { status: 409, en: ['This drive is not running today.', 'You can pre-register for it, or pick a drive that is open today.'], sw: ['Kampeni hii haifanyiki leo.', 'Unaweza kujisajili mapema, au uchague kampeni iliyo wazi leo.'] },
+  PASSWORD_NONE: { status: 409, en: ['You sign in with Google and have no password yet.', 'Set one in My account, under Security. This step always asks for it.'] },
+  GOOGLE_FAILED: { status: 401, en: ['Google sign-in did not finish.', 'Try again, or use your password.'], sw: ['Kuingia kwa Google hakukukamilika.', 'Jaribu tena, au utumie nenosiri lako.'] },
   NEEDS_NURSE: { status: 422, en: ['Assign at least one nurse before publishing.', 'Choose a nurse.'] },
   HAS_BAGS: { status: 409, en: ['Blood has been collected at this drive, so it cannot be cancelled.', 'Close the drive instead.'] },
   NOT_YOUR_DRIVE: { status: 403, en: ['This drive was created by another team.', 'You can view it. Ask KBBF to change it.'] },
@@ -62,8 +66,8 @@ export const ERRORS = {
 export type ErrorCode = keyof typeof ERRORS;
 export const DB_CODES: Record<string, ErrorCode> = {
   KB001: 'LOCKED_RECORD', KB002: 'STATE', KB003: 'HELD', KB004: 'WRONG_SIGNER', KB005: 'OWN_COLLECTION', KB010: 'UNDER_16', KB011: 'NOT_CLEARED', KB012: 'DRIVE_CLOSED',
-  KB013: 'TIME_INVALID', KB014: 'EXPIRED', KB015: 'NEEDS_NURSE', KB016: 'HAS_BAGS', KB020: 'ALREADY_BOOKED', KB021: 'SLOT_FULL', KB022: 'DRIVE_NOT_OPEN', KB023: 'ANSWERS_NEEDED',
-  KB024: 'CONTACT_KBBF', P0002: 'NOT_FOUND', '42501': 'FORBIDDEN',
+  KB013: 'TIME_INVALID', KB014: 'EXPIRED', KB015: 'NEEDS_NURSE', KB016: 'HAS_BAGS', KB017: 'NEEDS_PHLEBOTOMIST', KB020: 'ALREADY_BOOKED', KB021: 'SLOT_FULL', KB022: 'DRIVE_NOT_OPEN', KB023: 'ANSWERS_NEEDED',
+  KB024: 'CONTACT_KBBF', KB025: 'NOT_TODAY', P0002: 'NOT_FOUND', '42501': 'FORBIDDEN',
 };
 export const errorText = (code: ErrorCode, lang: 'en' | 'sw' = 'en') => {
   const e: E = ERRORS[code]; const [message, action] = (lang === 'sw' && e.sw) || e.en; return { code, status: e.status, message, action };

@@ -1,8 +1,9 @@
 import { distanceKm } from '@kbbf/shared';
 import { Fail, route } from '../http.js';
 import { env } from '../env.js';
+import { googleOn } from '../google.js';
 route({ method: 'GET', url: '/public/config', perm: 'public', door: 'donor', handler: async ({ tx }) => {
-  const s = Object.fromEntries((await tx`select key,value from donor_api.public_settings`).map((r) => [r.key, r.value])); return { ...s.display, test_system: env.testSystem };
+  const s = Object.fromEntries((await tx`select key,value from donor_api.public_settings`).map((r) => [r.key, r.value])); return { ...s.display, test_system: env.testSystem, google: googleOn() };
 } });
 route({ method: 'GET', url: '/public/events', perm: 'public', door: 'donor', handler: async ({ tx, q }) =>
   tx`select * from donor_api.events where status='ACTIVE' and event_date>=bms.today() and (${q.county ?? null}::text is null or county=${q.county ?? null}) and (${q.type ?? null}::text is null or ${q.type ?? null}=any(blood_types_needed::text[])) order by event_date, start_time limit 200` });
@@ -18,5 +19,5 @@ route({ method: 'GET', url: '/public/centres', perm: 'public', door: 'donor', ha
 } });
 route({ method: 'GET', url: '/public/impact', perm: 'public', door: 'donor', handler: async ({ tx }) => {
   const [n] = await tx`select * from donor_api.impact`, [s] = await tx`select value from donor_api.public_settings where key='display'`; const b = s!.value.baseline;
-  return { donors: b.donors + n!.donors, drives: b.drives + n!.drives, locations: Math.max(b.locations, n!.counties) };
+  return { donors: b.donors + n!.donors, drives: b.drives + n!.drives, locations: Math.max(b.locations, n!.counties), bags: n!.bags, bags_this_month: n!.bags_this_month, movement: b.donors + n!.movement };
 } });

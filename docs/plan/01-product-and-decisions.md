@@ -89,3 +89,16 @@ These are published rules, not a doctor's approval. The administrator sees a war
 | Separate worker service | Runs inside the web service unless `INLINE_WORKER=0` | One service is enough for testing |
 | Swahili everywhere | Donor, public and sign-in pages. Staff screens are in English. | The rule covers donor screens. The Swahili is a draft and needs a fluent reviewer. |
 | Travel question names malaria | Says "illness from mosquito bites" | No donor page may name a disease |
+
+## Requests from KBBF, 23 December 2026
+| # | Decision |
+|---|---|
+| D11 | **Phlebotomist is a separate role.** The nurse checks and clears; only a phlebotomist (or an administrator correcting a record) records a bag. A phlebotomist sees who is cleared, never the health answers. Nurses and phlebotomists can both close a drive. A drive needs at least one of each before it is published, because without both nobody could give blood there. |
+| D12 | **The authenticator app is removed.** Google sign-in is the main way in for staff and donors who have it. With a password, administrators, KNBTS and the Permanent Secretary also type a code sent to their email, as soon as an email provider is connected. Until then those three roles are protected by the password alone, which is weaker than before. |
+| D13 | **Health questions belong to a drive.** They are asked each time and the answers are kept with that visit. |
+| D14 | **Registering at the drive** works on the day of the drive only. The donor joins the queue from their own phone; a nurse can take out someone who is not there. |
+| D15 | **Destination.** A bag belongs to the centre named on the drive from the moment it is recorded. Closing the drive hands the bags over. The centre still counts them in. |
+| D16 | **Donor card by email** after each donation, as KBBF asked. The English wording is active; the Swahili waits for a reviewer. |
+| D17 | "1.63 lives" in the request is read as "1 to 3 lives": the site keeps its own published words, up to 3 people for each donation. |
+| D18 | A donor who signs up with Google does not also need a phone code. Their number is marked unverified and the nurse sees their ID on the day. |
+| Still open | D8 allowed storage in Ireland for the test system. Real donor data there needs KBBF's legal confirmation. |

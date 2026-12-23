@@ -15,14 +15,23 @@ async function me(tx: Tx) {
 route({ method: 'GET', url: '/donor/home', perm, door, handler: async ({ tx }) => ({
   profile: await me(tx),
   bookings: await tx`select * from donor_api.my_bookings where event_date>=bms.today() and screening_status not in ('WITHDRAWN','NO_SHOW') and event_status<>'CANCELLED' order by event_date limit 3`,
+  today: await tx`select * from donor_api.events where status='ACTIVE' and event_date=bms.today() order by start_time`,
   latest: (await tx`select * from donor_api.my_donations order by collection_time desc limit 1`)[0] ?? null }) });
 route({ method: 'GET', url: '/donor/profile', perm, door, handler: ({ tx }) => me(tx) });
 route({ method: 'PATCH', url: '/donor/profile', perm, door, body: S.profile, handler: async ({ tx, body }) => {
   const { messages, ...b } = body; await tx`select donor_api.update_contact(${tx.json({ ...b, ...(messages === undefined ? {} : { consents: { messages } }) })})`; return me(tx);
 } });
+/** The newest answers are also kept on the donor's own record, so next time they start filled in. */
+async function keepAnswers(tx: Tx, d: Record<string, any>, answers: Record<string, string> | null) {
+  if (answers) await tx`select donor_api.submit_questionnaire(${tx.json({ questionnaire_version: Number(d.questionnaire_json.questionnaire_version ?? 1) + (d.questionnaire_completed ? 1 : 0), completed: true, answers, at: new Date().toISOString(), by: 'donor' })},${questionnaireFlags(answers as any)})`;
+}
+/** Register at the drive: on the day, from the donor's own phone. They get a queue number and the nurses see them at once (D14). */
+route({ method: 'POST', url: '/donor/arrivals', perm, door, body: S.arrive, handler: async ({ tx, body }) => {
+  const d = await me(tx), [r] = await tx`select donor_api.arrive(${body.event_id},${body.answers ? tx.json(body.answers) : null},${body.answers ? questionnaireFlags(body.answers) : []}) as id`; await keepAnswers(tx, d, body.answers);
+  await publish(tx, 'queue:' + body.event_id); return (await tx`select * from donor_api.my_bookings where queue_entry_id=${r!.id}`)[0];
+} });
 route({ method: 'PUT', url: '/donor/questionnaire', perm, door, body: S.answers, handler: async ({ tx, body }) => {
-  const d = await me(tx);
-  await tx`select donor_api.submit_questionnaire(${tx.json({ questionnaire_version: Number(d.questionnaire_json.questionnaire_version ?? 1) + (d.questionnaire_completed ? 1 : 0), completed: true, answers: body.answers, at: new Date().toISOString(), by: 'donor' })},${questionnaireFlags(body.answers)})`;
+  await keepAnswers(tx, await me(tx), body.answers);
 } });
 route({ method: 'GET', url: '/donor/donations', perm, door, handler: async ({ tx }) => ({ profile: await me(tx), donations: await tx`select * from donor_api.my_donations order by collection_time desc` }) });
 route({ method: 'GET', url: '/donor/bookings', perm, door, handler: async ({ tx }) => ({
@@ -30,7 +39,7 @@ route({ method: 'GET', url: '/donor/bookings', perm, door, handler: async ({ tx 
   saved: await tx`select e.*, s.saved_at from donor_api.my_saved s join donor_api.events e using(event_id) where e.event_date>=bms.today() and e.status='ACTIVE' order by e.event_date`,
   waitlist: await tx`select e.event_id, e.event_name, e.event_date, e.venue_name, w.offered_at from donor_api.my_waitlist w join donor_api.events e using(event_id) where e.event_date>=bms.today() order by e.event_date` }) });
 route({ method: 'POST', url: '/donor/bookings', perm, door, body: S.book, handler: async ({ tx, body }) => {
-  const d = await me(tx), [r] = await tx`select donor_api.pre_register(${body.event_id},${body.slot_id}) as id`;
+  const d = await me(tx), [r] = await tx`select donor_api.pre_register(${body.event_id},${body.slot_id},${body.answers ? tx.json(body.answers) : null},${body.answers ? questionnaireFlags(body.answers) : []}) as id`; await keepAnswers(tx, d, body.answers);
   const [b] = await tx`select * from donor_api.my_bookings where queue_entry_id=${r!.id}`;
   const time = b!.starts_at ? new Intl.DateTimeFormat('en-KE', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Nairobi' }).format(new Date(b!.starts_at)) : b!.start_time.slice(0, 5);
   await tellMe(tx, d, 'donor.booked', `book:${r!.id}:${Date.now()}`, { event_name: b!.event_name, date: niceDate(b!.event_date, d.language), time, venue: b!.venue_name }, '/me/events');

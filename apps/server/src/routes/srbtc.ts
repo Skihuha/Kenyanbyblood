@@ -1,12 +1,12 @@
 import { S, addDays, nairobiDate, temperatureBand } from '@kbbf/shared';
 import { Fail, route } from '../http.js';
 import { publish, settings } from '../db.js';
-import { inbound, receive } from '../flow.js';
+import { coming, inbound, receive } from '../flow.js';
 import { tellAdmin, tellStaff } from '../notify.js';
 
 route({ method: 'GET', url: '/srbtc/home', perm: 'srbtc.view', handler: async ({ tx, user }) => {
   const near = (await settings(tx)).clinical.near_expiry_days;
-  return { near_expiry_days: near, inbound: await inbound(tx, user.centre_id!, 'handover'),
+  return { near_expiry_days: near, coming: await coming(tx, user.centre_id!), inbound: await inbound(tx, user.centre_id!, 'handover'),
     bags: await tx`select b.bag_id, b.blood_type, b.volume_ml, b.low_volume, b.expiry_date, b.status, b.condition_flag, b.condition_note, s.fridge_unit_id, s.storage_slot, s.temp_at_storage_c, s.stored_at
       from bms.blood_bags b left join bms.srbtc_storage s on s.bag_id=b.bag_id and s.removed_at is null where b.custody_centre_id=${user.centre_id} and b.status in ('RECEIVED_SRBTC','IN_SRBTC_STORAGE','QUARANTINED') order by b.expiry_date, b.bag_id`,
     fridges: await tx`select f.fridge_unit_id, f.slots, (select count(*)::int from bms.srbtc_storage s where s.fridge_unit_id=f.fridge_unit_id and s.srbtc_centre_id=f.centre_id and s.removed_at is null) as used from bms.fridge_units f where centre_id=${user.centre_id} and is_active order by 1`,

@@ -10,17 +10,23 @@ function make(opts: PDFKit.PDFDocumentOptions, draw: (d: PDFKit.PDFDocument) => 
   return new Promise<Buffer>((res) => { const d = new PDF({ margin: 48, ...opts, info: { Title: 'Kenyan By Blood Foundation', Author: 'Kenyan By Blood Foundation' } }); const b: Buffer[] = []; d.on('data', (x) => b.push(x)); d.on('end', () => res(Buffer.concat(b))); draw(d); d.end(); });
 }
 const flag = (d: PDFKit.PDFDocument, x: number, y: number, w: number) => { ['#000000', RED, GREEN].forEach((c, i) => d.rect(x + (w / 3) * i, y, w / 3, 5).fill(c)); };
+/** The Mkenya Damu card: blood red, a drop, and the national colours flowing along the bottom. The app and the email show the same design. */
 export async function donorCardPdf(p: Row) {
   const sw = p.language === 'sw', qr = await QRCode.toBuffer(p.donor_ref, { margin: 0, width: 400, errorCorrectionLevel: 'M' });
   return make({ size: 'A4' }, (d) => {
-    const x = 98, y = 90, w = 400, h = 240;
-    d.roundedRect(x, y, w, h, 14).fillAndStroke('#fff', '#E5E7EB'); d.save().roundedRect(x, y, w, h, 14).clip(); flag(d, x, y, w); d.rect(x, y + h - 34, w, 34).fill(RED); d.restore();
-    d.image(LOGO, x + 20, y + 20, { height: 56 }); d.image(qr, x + w - 124, y + 24, { width: 104 });
-    d.fillColor(INK).font('Helvetica-Bold').fontSize(20).text(`${p.first_name} ${p.last_name}`, x + 20, y + 92, { width: 240, height: 48, ellipsis: true });
-    d.font('Courier-Bold').fontSize(14).fillColor(GREY).text(p.donor_ref, x + 20, y + 142);
-    d.font('Helvetica').fontSize(9).text(sw ? 'Kundi la damu' : 'Blood type', x + 20, y + 168); d.font('Helvetica-Bold').fontSize(16).fillColor(RED).text(p.blood_type ? p.blood_type : sw ? 'Bado' : 'Not yet known', x + 20, y + 180);
-    d.font('Helvetica').fontSize(9).fillColor(GREY).text(sw ? 'Michango' : 'Donations', x + 160, y + 168); d.font('Helvetica-Bold').fontSize(16).fillColor(GREEN).text(String(p.donations), x + 160, y + 180);
-    d.fillColor('#fff').fontSize(11).text(sw ? 'Mimi ni Mkenya kwa damu' : 'I am Kenyan by blood', x + 20, y + h - 23);
+    const x = 78, y = 90, w = 440, h = 270; d.save().roundedRect(x, y, w, h, 18).clip();
+    d.rect(x, y, w, h).fill((d.linearGradient(x, y, x + w, y + h) as any).stop(0, '#8A1C1A').stop(0.6, RED).stop(1, '#B01C19'));
+    d.save().fillOpacity(0.1).path(`M${x + 252} ${y - 34} C${x + 330} ${y + 60} ${x + 372} ${y + 118} ${x + 372} ${y + 176} A120 120 0 0 1 ${x + 132} ${y + 176} C${x + 132} ${y + 118} ${x + 174} ${y + 60} ${x + 252} ${y - 34} Z`).fill('#fff').restore();
+    const wave = (o: number, c: string) => d.path(`M${x} ${y + h - 46 + o} C${x + 120} ${y + h - 72 + o} ${x + 250} ${y + h - 12 + o} ${x + w} ${y + h - 44 + o} L${x + w} ${y + h} L${x} ${y + h} Z`).fill(c);
+    wave(0, '#fff'); wave(4, '#000'); wave(18, '#fff'); wave(22, GREEN); d.restore();
+    d.fillColor('#fff').font('Helvetica-Bold').fontSize(24).text('MKENYA DAMU', x + 22, y + 22, { characterSpacing: 1.2 });
+    d.font('Helvetica').fontSize(9).text(sw ? 'Kadi ya mchangiaji damu · Kenyan By Blood Foundation' : 'Blood donor card · Kenyan By Blood Foundation', x + 22, y + 50);
+    d.font('Helvetica-Bold').fontSize(21).text(`${p.first_name} ${p.last_name}`, x + 22, y + 88, { width: 262, height: 50, ellipsis: true });
+    d.font('Courier-Bold').fontSize(13).text(p.donor_ref, x + 22, y + 142);
+    const fact = (label: string, value: string, at: number) => { d.font('Helvetica').fontSize(8).fillColor('#fff').text(label, at, y + 172); d.font('Helvetica-Bold').fontSize(17).text(value, at, y + 184); };
+    fact(sw ? 'Kundi la damu' : 'Blood type', p.blood_type ?? (sw ? 'Bado' : 'Not yet known'), x + 22); fact(sw ? 'Michango' : 'Donations', String(p.donations), x + 160);
+    d.roundedRect(x + w - 134, y + 26, 112, 112, 10).fill('#fff'); d.image(qr, x + w - 124, y + 36, { width: 92 });
+    d.fillColor('#fff').font('Helvetica-Bold').fontSize(9).text(sw ? 'Onyesha kwenye kampeni' : 'Show this at a drive', x + w - 144, y + 146, { width: 132, align: 'center' });
     d.fillColor(GREY).font('Helvetica').fontSize(10).text(sw ? 'Kata kadi hii na uibebe pamoja na kitambulisho chako unapokuja kuchangia.' : 'Cut out this card and bring it with your ID when you come to donate.', x, y + h + 18, { width: w });
   });
 }

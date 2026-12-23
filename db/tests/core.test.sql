@@ -14,6 +14,7 @@ begin if a is distinct from b then raise exception 'FAIL %: got %, want %', labe
 
 \set adm '''a0000000-0000-0000-0000-000000000001'''
 \set nur '''a0000000-0000-0000-0000-000000000002'''
+\set phl '''a0000000-0000-0000-0000-000000000006'''
 \set sub '''a0000000-0000-0000-0000-000000000003'''
 \set lab '''a0000000-0000-0000-0000-000000000004'''
 \set lab2 '''a0000000-0000-0000-0000-000000000005'''
@@ -22,7 +23,7 @@ begin if a is distinct from b then raise exception 'FAIL %: got %, want %', labe
 \set ev '''e0000000-0000-0000-0000-000000000001'''
 insert into bms.centres(centre_id,centre_type,name,county,address) values (:cs,'SRBTC','Kilifi SRBTC','Kilifi','x'),(:cr,'RBTC','Mombasa RBTC','Mombasa','x');
 insert into bms.fridge_units values ('FRIDGE-01',:cs,true,40);
-insert into bms.users(user_id,role,full_name,centre_id,mfa_required) values (:adm,'KBBF_ADMIN','Admin',null,true),(:nur,'NURSE','Nurse',null,false),
+insert into bms.users(user_id,role,full_name,centre_id,mfa_required) values (:adm,'KBBF_ADMIN','Admin',null,true),(:nur,'NURSE','Nurse',null,false),(:phl,'PHLEBOTOMIST','Phlebotomist',null,false),
  (:sub,'SRBTC','Sub',:cs,false),(:lab,'RBTC','Lab',:cr,false),(:lab2,'RBTC','Lab2',:cr,false);
 grant usage on schema t to public;
 set role bms_staff;  -- everything below runs exactly as the API will
@@ -33,6 +34,8 @@ insert into bms.drive_events(event_id,event_name,event_date,venue_name,venue_add
  values (:ev,'Test drive',bms.today(),'Hall','x','Kilifi','SRBTC',:cs);
 select t.fails(format('update bms.drive_events set status=''ACTIVE'' where event_id=%L',:ev),'KB015','cannot activate a drive with no nurse');
 insert into bms.drive_event_nurses(event_id,nurse_id) values (:ev,:nur);
+select t.fails(format('update bms.drive_events set status=''ACTIVE'' where event_id=%L',:ev),'KB017','cannot activate a drive with nobody to collect');
+insert into bms.drive_event_nurses(event_id,nurse_id) values (:ev,:phl);
 update bms.drive_events set status='ACTIVE' where event_id=:ev;
 
 select t.act('NURSE',:nur);

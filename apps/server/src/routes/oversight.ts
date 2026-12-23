@@ -1,7 +1,7 @@
 import writeXlsx from 'write-excel-file/node';
-import { BAG_LABEL, BLOOD_TYPES, type BagStatus, nairobiDate } from '@kbbf/shared';
+import { BAG_LABEL, BLOOD_TYPES, type BagStatus, S, addDays, nairobiDate } from '@kbbf/shared';
 import type { FastifyInstance } from 'fastify';
-import { limit, route } from '../http.js';
+import { Fail, limit, route } from '../http.js';
 import { type Row, type Tx, asSystem, withCtx } from '../db.js';
 import { sha } from '../crypto.js';
 import { reportPdf } from '../pdf.js';
@@ -26,21 +26,33 @@ export async function national(tx: Tx) {
 }
 route({ method: 'GET', url: '/oversight', perm: 'oversight.view', door: 'knbts', handler: ({ tx }) => national(tx) });
 
+/** One answer feeds every chart: people, places, times and steps, as totals. */
+export const statistics = async (tx: Tx, from: string, to: string, county: string | null) => (await tx`select knbts_api.statistics(${from}::date,${to}::date,${county}) s`)[0]!.s as Row;
+route({ method: 'GET', url: '/oversight/statistics', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, q }) => {
+  const v = S.statistics.safeParse(q.to ? q : { ...q, to: nairobiDate(), from: addDays(nairobiDate(), -(Math.min(Math.max(Number(q.days) || 90, 1), 366) - 1)) }); if (!v.success) throw new Fail('INVALID', { fields: { to: 'range' } });
+  return statistics(tx, v.data.from, v.data.to, v.data.county ?? null);
+} });
+
 const TEST: Record<string, string> = { HIV: 'HIV Ag/Ab', HEP_B: 'Hepatitis B', HEP_C: 'Hepatitis C', SYPHILIS: 'Syphilis', BLOOD_GROUP: 'Blood group', CROSSMATCH: 'Crossmatch' };
-function sections(d: Awaited<ReturnType<typeof national>>) {
+const year = (tx: Tx) => statistics(tx, addDays(nairobiDate(), -364), nairobiDate(), null);
+const SEX: Record<string, string> = { M: 'Men', F: 'Women', O: 'Other' }, few = (n: number | null) => n ?? 'under 5';
+function sections(d: Awaited<ReturnType<typeof national>>, s: Row) {
   return [
     { name: 'Blood in stock', head: ['Blood type', 'Units', 'Expiring in 3 days', 'Days left (planning rate)'], rows: d.types.map((t) => [t.blood_type, t.units, t.expiring, t.days_left ?? 'no rate set']) },
     { name: 'Where the blood is', head: ['Stage', 'Units'], rows: d.stages.map((s) => [BAG_LABEL[s.status as BagStatus], s.n]) },
     { name: 'By month', head: ['Month', 'Drives', 'Donors', 'Units', 'Litres'], rows: d.monthly.map((m) => [String(m.month).slice(0, 7), m.drives, m.donors, m.bags, Math.round(m.volume_ml / 100) / 10]) },
     { name: 'Drives', head: ['Date', 'Drive', 'County', 'Status', 'Target', 'Units'], rows: d.drives.map((e) => [e.event_date, e.event_name, e.county, e.status.toLowerCase(), e.target_bag_count ?? '-', e.actual_bag_count]) },
+    { name: 'Men and women, last 12 months', head: ['Group', 'Units'], rows: s.sex.map((x: Row) => [SEX[x.k], few(x.n)]) },
+    { name: 'Age and sex, last 12 months', head: ['Age', 'Group', 'Units'], rows: s.age_sex.map((x: Row) => [x.band, SEX[x.sex], few(x.n)]) },
+    { name: 'By sub-county, last 12 months', head: ['County', 'Sub-county', 'Units'], rows: s.sub_counties.slice(0, 60).map((x: Row) => [x.county, x.k, few(x.n)]) },
     { name: 'Test outcomes, last 90 days (totals)', head: ['Test', 'Pass', 'Fail', 'Inconclusive'], rows: Object.keys(TEST).map((t) => [TEST[t]!, ...['PASS', 'FAIL', 'INCONCLUSIVE'].map((r) => d.outcomes.find((o: Row) => o.test_type === t && o.result === r)?.n ?? 0)] as (string | number)[]) },
     { name: 'Centres', head: ['Centre', 'Open issues', 'Unsigned 24h+', 'Disposal 48h+', 'Expired', 'Hours to receive'], rows: d.compliance.map((c) => [c.name, c.open_discrepancies, c.unsigned_over_24h, c.disposal_over_48h, c.expired, c.avg_hours_to_receive ?? '-']) },
     { name: 'Corrections made by administrators', head: ['Month', 'Record', 'Number'], rows: d.overrides.map((o) => [String(o.month).slice(0, 7), o.entity_type.replace(/_/g, ' '), o.n]) },
   ];
 }
-route({ method: 'GET', url: '/oversight/report.pdf', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, reply }) => { const d = await national(tx); return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="KBBF-report-${nairobiDate()}.pdf"`).send(await reportPdf('National blood report', `As of ${niceDate(nairobiDate())}. Prepared for ${d.national_service} and the Ministry of Health.`, sections(d))); } });
+route({ method: 'GET', url: '/oversight/report.pdf', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, reply }) => { const d = await national(tx); return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="KBBF-report-${nairobiDate()}.pdf"`).send(await reportPdf('National blood report', `As of ${niceDate(nairobiDate())}. Prepared for ${d.national_service} and the Ministry of Health.`, sections(d, await year(tx)))); } });
 route({ method: 'GET', url: '/oversight/report.xlsx', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, reply }) => {
-  const sec = sections(await national(tx)); const sheets = sec.map((s) => ({ sheet: s.name.replace(/[\\/?*[\]:]/g, '').slice(0, 31), data: [s.head.map((value) => ({ value, fontWeight: 'bold' as const })), ...s.rows.map((r) => r.map((value) => ({ value })))] }));
+  const sec = sections(await national(tx), await year(tx)); const sheets = sec.map((s) => ({ sheet: s.name.replace(/[\\/?*[\]:]/g, '').slice(0, 31), data: [s.head.map((value) => ({ value, fontWeight: 'bold' as const })), ...s.rows.map((r: (string | number)[]) => r.map((value) => ({ value })))] }));
   const buf = await (writeXlsx as any)(sheets).toBuffer(); return reply.header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition', `attachment; filename="KBBF-report-${nairobiDate()}.xlsx"`).send(buf);
 } });
 

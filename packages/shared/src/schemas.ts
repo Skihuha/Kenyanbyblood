@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BLOOD_TYPES, PHOTOS, ROLES } from './domain.js';
 import { COUNTIES } from './counties.js';
+import { inCounty } from './subcounties.js';
 import { BAG_ID, QUESTIONS, cleanBagId, cleanPhone } from './rules.js';
 
 const text = (max: number, min = 1) => z.string().trim().min(min).max(max);
@@ -18,15 +19,19 @@ export const zAnswers = z.object(Object.fromEntries(QUESTIONS.map((q) => [q, zAn
 const zId = z.object({ id_type: z.enum(['NATIONAL_ID', 'PASSPORT']), id_number: z.string().trim().toUpperCase() })
   .refine((v) => (v.id_type === 'NATIONAL_ID' ? /^\d{6,9}$/ : /^[A-Z0-9]{5,15}$/).test(v.id_number), { path: ['id_number'], message: 'id_number' });
 const person = { first_name: text(100), last_name: text(100), date_of_birth: zDate, sex: z.enum(['M', 'F', 'O']), county: zCounty, sub_county: text(100).optional() };
+/** A sub-county must be one of the county's own, so the totals by area can be trusted. */
+const areaOk = (v: { county?: string; sub_county?: string }) => !v.sub_county || !v.county || inCounty(v.county, v.sub_county);
 
 export const S = {
   login: z.object({ identifier: text(254), password: z.string().min(1).max(200) }),
   code: z.object({ code: text(20, 6) }),
   phone: z.object({ phone: zPhone }),
   phoneCode: z.object({ phone: zPhone, code: z.string().regex(/^\d{6}$/) }),
-  register: z.object({ ticket: z.string(), ...person, id_type: z.enum(['NATIONAL_ID', 'PASSPORT']), id_number: z.string(), email: z.union([zEmail, z.literal('')]).optional(),
-    language: z.enum(['en', 'sw']), answers: zAnswers.nullable(), password: z.string().min(1).max(200),
+  /** With Google there is no phone code and no password: the number is typed here instead. */
+  register: z.object({ ticket: z.string().optional(), google: z.boolean().default(false), phone: zPhone.optional(), ...person, id_type: z.enum(['NATIONAL_ID', 'PASSPORT']), id_number: z.string(), email: z.union([zEmail, z.literal('')]).optional(),
+    language: z.enum(['en', 'sw']), answers: zAnswers.nullable(), password: z.string().min(1).max(200).optional(),
     consents: z.object({ processing: z.literal(true), abroad: z.literal(true), messages: z.boolean() }) })
+    .refine(areaOk, { path: ['sub_county'] })
     .transform((v, ctx) => { const r = zId.safeParse(v); if (!r.success) { ctx.addIssue({ code: 'custom', path: ['id_number'], message: 'id_number' }); return z.NEVER; } return { ...v, id_number: r.data.id_number }; }),
   claim: z.object({ ticket: z.string(), date_of_birth: zDate, password: z.string().min(1).max(200) }),
   forgot: z.object({ identifier: text(254) }),
@@ -38,9 +43,10 @@ export const S = {
   empty: z.object({}).loose(),
 
   profile: z.object({ email: z.union([zEmail, z.literal('')]).optional(), county: zCounty.optional(), sub_county: z.string().max(100).optional(),
-    preferred_county: z.union([zCounty, z.literal('')]).optional(), language: z.enum(['en', 'sw']).optional(), messages: z.boolean().optional() }),
+    preferred_county: z.union([zCounty, z.literal('')]).optional(), language: z.enum(['en', 'sw']).optional(), messages: z.boolean().optional() }).refine(areaOk, { path: ['sub_county'] }),
   answers: z.object({ answers: zAnswers }),
-  book: z.object({ event_id: zUuid, slot_id: zUuid.nullable() }),
+  book: z.object({ event_id: zUuid, slot_id: zUuid.nullable(), answers: zAnswers.nullable().default(null) }),
+  arrive: z.object({ event_id: zUuid, answers: zAnswers.nullable().default(null) }),
   slot: z.object({ slot_id: zUuid }),
   onOff: z.object({ on: z.boolean() }),
   dataRequest: z.object({ kind: z.enum(['ERASURE', 'CORRECTION']), note: z.string().max(500).optional() }),
@@ -49,6 +55,7 @@ export const S = {
     .refine((v) => v.donor_ref || v.id_number),
   walkIn: z.object({ queue_entry_id: zUuid, donor_id: zUuid, ...person, id_type: z.enum(['NATIONAL_ID', 'PASSPORT']), id_number: z.string(), phone: zPhone, language: z.enum(['en', 'sw']).default('en'),
     answers: zAnswers, consent_spoken: z.literal(true) })
+    .refine(areaOk, { path: ['sub_county'] })
     .transform((v, ctx) => { const r = zId.safeParse(v); if (!r.success) { ctx.addIssue({ code: 'custom', path: ['id_number'], message: 'id_number' }); return z.NEVER; } return { ...v, id_number: r.data.id_number }; }),
   start: z.object({ acknowledge_note: z.string().trim().min(3).max(500).optional() }),
   outcome: z.object({
@@ -62,7 +69,8 @@ export const S = {
     blood_type: zBlood.nullable(), entry_method: z.enum(['SCANNED', 'MANUAL']), notes: z.string().max(500).optional(),
     onsite_tests: z.array(z.object({ name: text(60), result: z.enum(['Non-reactive', 'Reactive', 'Not clear']) })).max(6).default([]) }),
   bagEdit: z.object({ volume_ml: z.number().int().min(50).max(700), volume_confirmed: z.boolean().default(false), blood_type: zBlood.nullable(), notes: z.string().max(500).optional() }),
-  close: z.object({ bags: z.number().int().min(0) }),
+  /** With a handover number the bags go to the drive's destination in the same step. */
+  close: z.object({ bags: z.number().int().min(0), handover_id: zUuid.optional(), deposited_note: z.string().max(500).optional() }),
   handover: z.object({ handover_id: zUuid, destination_id: zUuid, bag_ids: z.array(zBag).min(1).max(500), deposited_note: z.string().max(500).optional() }),
 
   receipt: z.object({ bag_ids: z.array(zBag).max(500), conditions: z.array(z.object({ bag_id: zBag, note: text(500, 3) })).default([]), report: z.boolean().default(false), note: z.string().max(500).optional() }),
@@ -77,14 +85,15 @@ export const S = {
   note: z.object({ note: text(500, 3) }),
 
   drive: z.object({ event_name: text(200, 3), event_kind: z.enum(['DRIVE', 'CAMPAIGN', 'COMMUNITY']).default('DRIVE'), description: z.string().max(2000).optional(), image: z.enum(PHOTOS).default('community'),
-    event_date: zDate, start_time: zTime, end_time: zTime, venue_name: text(200), venue_address: text(500), county: zCounty,
+    event_date: zDate, start_time: zTime, end_time: zTime, venue_name: text(200), venue_address: text(500), county: zCounty, sub_county: z.union([text(100), z.literal('')]).optional(),
     latitude: z.number().min(-5.5).max(5.6).nullable().optional(), longitude: z.number().min(33).max(42.5).nullable().optional(), centre_id: zUuid,
     blood_types_needed: z.array(zBlood).default([]), target_bag_count: z.number().int().min(1).max(5000).nullable().optional(),
-    slot_minutes: z.number().int().min(10).max(240), slot_capacity: z.number().int().min(1).max(500), nurse_ids: z.array(zUuid).max(60).default([]) })
+    slot_minutes: z.number().int().min(10).max(240), slot_capacity: z.number().int().min(1).max(500), nurse_ids: z.array(zUuid).max(60).default([]), phlebotomist_ids: z.array(zUuid).max(60).default([]) })
+    .refine(areaOk, { path: ['sub_county'] })
     .refine((v) => v.end_time > v.start_time, { path: ['end_time'] }),
   reschedule: z.object({ event_date: zDate, start_time: zTime, end_time: zTime, reason: text(300, 3) }).refine((v) => v.end_time > v.start_time, { path: ['end_time'] }),
   cancel: z.object({ reason: text(300, 3) }),
-  nurses: z.object({ nurse_ids: z.array(zUuid).min(1).max(60) }),
+  nurses: z.object({ nurse_ids: z.array(zUuid).min(1).max(60), phlebotomist_ids: z.array(zUuid).min(1).max(60) }),
   destination: z.object({ centre_id: zUuid, justification: zReason }),
 
   justify: z.object({ justification: zReason }),
@@ -106,7 +115,9 @@ export const S = {
     pulse_min: z.number().min(40).max(120), pulse_max: z.number().min(40).max(120), interval_months_m: z.number().int().min(2).max(12), interval_months_f: z.number().int().min(2).max(12),
     interval_months_other: z.number().int().min(2).max(12), age_max_first: z.number().int().min(50).max(100), near_expiry_days: z.number().int().min(1).max(14), approved_by_medical_advisor: z.string().max(200).nullable() }),
   display: z.object({ national_service: text(100), health_line: text(30), support_phone: text(30), support_email: zEmail, alert_strip: z.string().max(140).nullable(),
+    whatsapp_url: z.string().trim().max(200).regex(/^https:\/\/(www\.)?(whatsapp\.com|chat\.whatsapp\.com|wa\.me)\/\S+$/).nullable().default(null),
     baseline: z.object({ donors: z.number().int().min(0), drives: z.number().int().min(0), locations: z.number().int().min(0) }) }),
+  statistics: z.object({ from: zDate, to: zDate, county: zCounty.optional() }).refine((v) => v.to >= v.from && Date.parse(v.to) - Date.parse(v.from) < 400 * 864e5, { path: ['to'] }),
   planning: z.object({ weekly_units: z.record(zBlood, z.number().min(0).max(100000)) }),
   template: z.object({ body: text(480, 10) }),
   apiKey: z.object({ name: text(100, 3) }),

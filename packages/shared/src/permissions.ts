@@ -1,14 +1,15 @@
 import type { Role } from './domain.js';
 
 /** PRD Tables C to H, plus KBBF's decisions of 22 December 2026 (01-product-and-decisions.md):
- *  the national service may create and run its own drives; the Permanent Secretary only views. */
-const A = 'KBBF_ADMIN', N = 'NURSE', S = 'SRBTC', L = 'RBTC', K = 'KNBTS', P = 'PS_OVERSIGHT', D = 'DONOR';
+ *  the nurse checks and clears, the phlebotomist collects (D11); the national service may create and run its own drives; the Permanent Secretary only views. */
+const A = 'KBBF_ADMIN', N = 'NURSE', H = 'PHLEBOTOMIST', S = 'SRBTC', L = 'RBTC', K = 'KNBTS', P = 'PS_OVERSIGHT', D = 'DONOR';
 export const PERMISSIONS = {
-  'self.session': [D, N, S, L, A, K, P],
+  'self.session': [D, N, H, S, L, A, K, P],
   'donor.self': [D],
-  'nurse.view': [N, A],
-  'nurse.checkin': [N], 'nurse.walkin': [N], 'nurse.screen': [N, A], 'nurse.collect': [N, A], 'nurse.close': [N, A], 'nurse.handover': [N, A],
-  'bag.lookup': [N, S, L, A],
+  'nurse.view': [N, H, A], 'nurse.join': [N, H],
+  'nurse.checkin': [N], 'nurse.walkin': [N], 'nurse.screen': [N, A], 'nurse.collect': [H, A], 'nurse.close': [N, H, A], 'nurse.handover': [N, H, A],
+  'nurse.records': [N], 'collect.records': [H],
+  'bag.lookup': [N, H, S, L, A],
   'srbtc.view': [S], 'srbtc.receive': [S], 'srbtc.store': [S], 'srbtc.transfer': [S],
   'rbtc.view': [L], 'rbtc.receive': [L], 'rbtc.request': [L], 'rbtc.queue': [L], 'rbtc.result': [L], 'rbtc.sign': [L], 'rbtc.dispose': [L],
   'drives.view': [A, K], 'drives.manage': [A, K],

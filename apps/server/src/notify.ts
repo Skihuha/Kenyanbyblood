@@ -68,10 +68,11 @@ export async function sendSms(to: string, body: string): Promise<string> {
   if (!r.ok || !rec || rec.statusCode >= 400) throw new Error(`sms provider: ${r.status} ${rec?.status ?? ''}`.slice(0, 200));
   return rec.messageId;
 }
-export async function sendEmail(to: string, subject: string, body: string): Promise<string> {
+export interface Mail { html?: string; attachments?: { filename: string; content: string; content_id?: string; content_type?: string }[] }
+export async function sendEmail(to: string, subject: string, body: string, extra: Mail = {}): Promise<string> {
   if (env.emailProvider === 'capture') return 'captured';
   const esc = body.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!).replace(/(https?:\/\/\S+)/g, '<a href="$1" style="color:#DC241F">$1</a>');
   const html = `<div style="font-family:'Red Hat Display',Arial,sans-serif;max-width:560px;margin:auto"><div style="background:#000;color:#fff;padding:16px 24px;font-weight:700;border-bottom:3px solid #006600">iam<span style="color:#F87171">K</span>enyan<span style="color:#F87171">B</span>y<span style="color:#4ADE80">B</span>lood</div><p style="padding:24px;font-size:16px;line-height:1.6;color:#111827">${esc}</p></div>`;
-  const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(15_000), headers: { Authorization: `Bearer ${env.resendKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.emailFrom, to, subject, html, text: body }) });
+  const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(15_000), headers: { Authorization: `Bearer ${env.resendKey}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ from: env.emailFrom, to, subject, html: extra.html ?? html, text: body, ...(extra.attachments ? { attachments: extra.attachments } : {}) }) });
   if (!r.ok) throw new Error(`email provider: ${r.status}`); return ((await r.json()) as any).id;
 }

@@ -1,5 +1,6 @@
 import { type Clinical, nairobiDate, nextEligible } from '@kbbf/shared';
-import { type Tx, asSystem, settings, sql } from './db.js';
+import { type Row, type Tx, asSystem, settings, sql } from './db.js';
+import { cardMail } from './card-mail.js';
 import { niceDate, link, render, sendEmail, sendSms, tellAdmin, tellDonor, tellStaff, templateFor } from './notify.js';
 const log = (o: object) => console.log(JSON.stringify({ at: new Date().toISOString(), ...o }));
 
@@ -12,13 +13,14 @@ export async function sendDue(max = 20): Promise<number> {
     for (const n of rows) {
       const [r] = n.recipient_donor_id ? await tx`select phone_number, email, language from bms.donors where donor_id=${n.recipient_donor_id}` : n.recipient_user_id ? await tx`select phone_number, email, language from bms.users where user_id=${n.recipient_user_id}` : [null];
       const body = n.params.text ?? render((await templateFor(tx, n.template_key, r?.language ?? 'en')) ?? '', n.params), to = n.params.to || (n.channel === 'SMS' ? r?.phone_number : r?.email);
-      out.push({ n, body, to, over: n.channel === 'SMS' && used!.n >= cap });
+      const card: Row | null = n.template_key === 'donor.card' && n.channel === 'EMAIL' ? (await tx`select d.first_name, d.last_name, d.donor_ref, d.blood_type, d.language, count(b.*)::int as donations from bms.donors d left join bms.blood_bags b using(donor_id) where d.donor_id=${n.recipient_donor_id} group by d.donor_id`)[0] ?? null : null;
+      out.push({ n, body, to, card, over: n.channel === 'SMS' && used!.n >= cap });
     }
     return out;
   });
-  for (const { n, body, to, over } of jobs) {
+  for (const { n, body, to, card, over } of jobs) {
     let err: string | null = null, id: string | null = null;
-    try { if (over) throw new Error('daily message limit reached'); if (!to || !body) throw new Error('no address or no approved wording'); id = n.channel === 'SMS' ? await sendSms(to, body) : await sendEmail(to, n.params.subject ?? 'Kenyan By Blood Foundation', body); } catch (e: any) { err = String(e.message).slice(0, 300); }
+    try { if (over) throw new Error('daily message limit reached'); if (!to || !body) throw new Error('no address or no approved wording'); id = n.channel === 'SMS' ? await sendSms(to, body) : card ? await (async () => { const m = await cardMail(card, String(n.params.event_name ?? '')); return sendEmail(to, m.subject, m.text, m); })() : await sendEmail(to, n.params.subject ?? 'Kenyan By Blood Foundation', body); } catch (e: any) { err = String(e.message).slice(0, 300); }
     await asSystem(async (tx) => {
       if (!err) { // codes and links are not kept once sent, except on a test system where nothing really is sent
         await tx`update bms.notifications set status='SENT', sent_at=now(), provider_id=${id}, last_error=null, params=case when template_key in ('auth.code','auth.invite') then '{}'::jsonb else params end where notification_id=${n.notification_id}`; return; }

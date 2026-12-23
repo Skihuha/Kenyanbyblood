@@ -1,12 +1,13 @@
 import { type BagStatus, S } from '@kbbf/shared';
 import { type C, Fail, route } from '../http.js';
 import { annotate, publish, settings } from '../db.js';
-import { afterOutcome, inbound, receive } from '../flow.js';
+import { afterOutcome, coming, inbound, receive } from '../flow.js';
 import { tellAdmin, tellStaff } from '../notify.js';
 
 const lab = (c: C) => publish(c.tx, 'lab:' + c.user.centre_id);
 route({ method: 'GET', url: '/rbtc/home', perm: 'rbtc.view', handler: async ({ tx, user }) => ({
   near_expiry_days: (await settings(tx)).clinical.near_expiry_days,
+  coming: await coming(tx, user.centre_id!),
   inbound: [...(await inbound(tx, user.centre_id!, 'handover')), ...(await inbound(tx, user.centre_id!, 'transfer'))],
   bags: await tx`select b.bag_id, b.blood_type, b.volume_ml, b.low_volume, b.expiry_date, b.collection_time, b.status, b.status_updated_at, b.condition_flag, b.condition_note, b.blood_type_mismatch, b.rejection_reason, b.discard_reason, d.donor_ref,
       (select count(*)::int from bms.lab_test_results r where r.bag_id=b.bag_id and r.is_current) as recorded, (select count(*)::int from bms.lab_test_results r where r.bag_id=b.bag_id and r.is_current and r.signed_off) as signed,

@@ -7,6 +7,8 @@ import { type Row, type Tx, asSystem, withCtx } from './db.js';
 import { pepper, sha } from './crypto.js';
 import { tellAdmin } from './notify.js';
 
+/** Sends the browser to another page once the work is committed. */
+export class Go { constructor(public url: string) {} }
 export class Fail extends Error { constructor(public code: ErrorCode, public extra: Row = {}) { super(code); } }
 export interface User { user_id: string; role: Role; full_name: string; centre_id: string | null; session_id: string; mfa_passed: boolean; mfa_required: boolean; reauth_at: string | null; language: 'en' | 'sw' }
 export interface C<B = any> { tx: Tx; user: User; body: B; p: Row; q: Row; req: FastifyRequest; reply: FastifyReply; ip: string }
@@ -118,7 +120,7 @@ export async function mount(app: FastifyInstance) {
           return out;
         };
         const out = door === 'system' ? await asSystem(work, who) : await withCtx(door === 'donor' ? 'bms_donor' : door === 'knbts' ? 'bms_knbts' : 'bms_staff', who, work);
-        if (reply.sent) return reply;
+        if (reply.sent) return reply; if (out instanceof Go) return reply.redirect(out.url, 303);
         return reply.send(out ?? { ok: true });
       } catch (e: any) {
         const f = translate(e);

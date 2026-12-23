@@ -77,3 +77,13 @@ export async function inbound(tx: Tx, centre: string, kind: Source) {
         (select coalesce(json_agg(json_build_object('bag_id',b.bag_id,'blood_type',b.blood_type,'volume_ml',b.volume_ml,'status',b.status) order by b.bag_id),'[]') from bms.srbtc_transfer_bags x join bms.blood_bags b using(bag_id) where x.transfer_id=t.transfer_id) as bags
         from bms.srbtc_transfers t join bms.centres cs on cs.centre_id=t.srbtc_centre_id join bms.users u on u.user_id=t.transfer_agent_id where t.rbtc_centre_id=${centre} order by t.receipt_confirmed, t.transfer_time desc limit 100`;
 }
+
+/** Bags add up here from the moment they are recorded at a drive (D15). "Coming" is never "received": the centre still counts them in. */
+export async function coming(tx: Tx, centre: string) {
+  const drives = await tx`select e.event_id, e.event_name, e.event_date, e.start_time, e.end_time, e.venue_name, e.county, e.status, e.target_bag_count, x.bags, x.ml, x.last_at, x.types
+    from bms.drive_events e left join (select event_id, sum(n)::int bags, sum(ml)::int ml, max(last_at) last_at, json_object_agg(t,n) types from (select event_id, coalesce(blood_type::text,'?') t, count(*) n, sum(volume_ml) ml, max(collection_time) last_at from bms.blood_bags where custody_centre_id=${centre} and status='COLLECTED' group by 1,2) y group by 1) x using(event_id)
+    where e.nearest_centre_id=${centre} and (x.bags>0 or (e.status='ACTIVE' and e.event_date between bms.today() and bms.today()+14)) order by e.event_date, e.start_time`;
+  const [t] = await tx`select count(*) filter (where status='COLLECTED')::int at_drives, count(*) filter (where status='IN_TRANSIT')::int on_the_way from bms.blood_bags where custody_centre_id=${centre}`;
+  const [r] = await tx`select coalesce(sum(bag_count_received),0)::int n from bms.drive_handovers where destination_id=${centre} and receipt_confirmed and receipt_confirmed_at>=date_trunc('month',bms.today())`;
+  return { drives, tally: { ...t, received_this_month: r!.n } };
+}

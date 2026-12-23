@@ -15,7 +15,7 @@ import { knbtsApi } from './routes/oversight.js';
 const DIST = fileURLToPath(new URL('../../web/dist/', import.meta.url));
 const mayHear = (role: Role, centre: string | null, topic: string) => {
   const [k, id] = topic.split(':');
-  if (k === 'queue') return role === 'NURSE' || role === 'KBBF_ADMIN'; if (k === 'inbound' || k === 'lab') return role === 'KBBF_ADMIN' || (!!centre && id === centre);
+  if (k === 'queue') return ['NURSE', 'PHLEBOTOMIST', 'KBBF_ADMIN'].includes(role); if (k === 'inbound' || k === 'lab') return role === 'KBBF_ADMIN' || (!!centre && id === centre);
   if (k === 'alerts') return true; if (k === 'inventory') return ['KBBF_ADMIN', 'RBTC', 'KNBTS', 'PS_OVERSIGHT'].includes(role); return false;
 };
 export async function build({ live = true } = {}) {

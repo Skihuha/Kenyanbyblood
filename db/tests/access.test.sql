@@ -44,7 +44,7 @@ select t.act('DONOR','a0000000-0000-0000-0000-0000000000d2');
 select t.is(t.n('donor_api.my_donations'),'1','a donor sees only their own donation');
 select t.is((select donor_status from donor_api.my_donations),'UNABLE_TO_BE_PROCESSED','a rejected donation has only the neutral word');
 select t.fails('select * from '||x,'42501','donor role cannot read '||x) from unnest(array['bms.blood_bags','bms.lab_test_results','bms.donors','bms.discrepancies','bms.audit_log','knbts_api.test_outcomes']) x;
-select t.fails(format('select donor_api.pre_register(%L,null)','e0000000-0000-0000-0000-000000000001'),'KB024','a donor on hold gets the neutral refusal');
+select t.fails(format('select donor_api.pre_register(%L,null,''{}'',''{}'')','e0000000-0000-0000-0000-000000000001'),'KB024','a donor on hold gets the neutral refusal');
 select t.fails($$select donor_api.queue_message('k','SMS','staff.inbound','{}',null)$$,'42501','a donor session cannot queue staff messages');
 select t.act('NURSE','a0000000-0000-0000-0000-0000000000d3'); select t.is(t.n('donor_api.my_profile'),'0','the donor door is closed to other roles');
 
@@ -59,7 +59,7 @@ do $$ declare f bms.bag_status; g bms.bag_status; rl text; ok int:=0; no int:=0;
 begin
   for f in select unnest(enum_range(null::bms.bag_status)) loop for g in select unnest(enum_range(null::bms.bag_status)) loop
     continue when f=g;
-    foreach rl in array array['NURSE','SRBTC','RBTC','KBBF_ADMIN','KNBTS','PS_OVERSIGHT','DONOR','SYSTEM','NONE'] loop
+    foreach rl in array array['NURSE','PHLEBOTOMIST','SRBTC','RBTC','KBBF_ADMIN','KNBTS','PS_OVERSIGHT','DONOR','SYSTEM','NONE'] loop
       want := exists (select 1 from bms.bag_transitions where from_status=f and to_status=g and rl=any(roles));
       begin
         alter table bms.blood_bags disable trigger ba_guard;

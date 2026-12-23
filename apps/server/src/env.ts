@@ -19,6 +19,11 @@ export const env = {
   smsProvider: e.SMS_PROVIDER ?? 'capture',
   atUser: e.SMS_AT_USERNAME ?? '', atKey: e.SMS_AT_API_KEY ?? '', atSender: e.SMS_AT_SENDER_ID ?? '',
   emailProvider: e.EMAIL_PROVIDER ?? 'capture', resendKey: e.EMAIL_RESEND_API_KEY ?? '', emailFrom: e.EMAIL_FROM ?? '',
+  /** A second step by email needs an email service that really sends. */
+  emailCodes: e.EMAIL_CODES === '1' || (e.EMAIL_PROVIDER ?? 'capture') !== 'capture',
+  googleId: e.GOOGLE_CLIENT_ID ?? '', googleSecret: e.GOOGLE_CLIENT_SECRET ?? '',
+  googleAuthUrl: (e.NODE_ENV !== 'production' && e.GOOGLE_AUTH_URL) || 'https://accounts.google.com/o/oauth2/v2/auth',
+  googleTokenUrl: (e.NODE_ENV !== 'production' && e.GOOGLE_TOKEN_URL) || 'https://oauth2.googleapis.com/token',
   adminEmail: e.FIRST_ADMIN_EMAIL ?? '', adminPassword: e.FIRST_ADMIN_PASSWORD ?? '',
   checkLeaks: e.CHECK_LEAKED_PASSWORDS !== '0' && e.NODE_ENV === 'production',
 };

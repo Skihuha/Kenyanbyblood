@@ -1,16 +1,17 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { ROLES, type Role } from '@kbbf/shared';
 import { type Kit, boot, uuid } from './kit.js';
-import { routes } from '../src/http.js';
 
 /** Written out by hand from PRD Tables C to H and KBBF's decisions, not derived from the code it checks. */
-const N = 'NURSE', S = 'SRBTC', L = 'RBTC', A = 'KBBF_ADMIN', K = 'KNBTS', P = 'PS_OVERSIGHT', D = 'DONOR';
+const N = 'NURSE', H = 'PHLEBOTOMIST', S = 'SRBTC', L = 'RBTC', A = 'KBBF_ADMIN', K = 'KNBTS', P = 'PS_OVERSIGHT', D = 'DONOR';
 const MATRIX: [RegExp, Role[]][] = [
-  [/^\S+ \/donor\//, [D]], [/^(GET|POST) \/me\/|^POST \/auth\/password\/change$/, [D, N, S, L, A, K, P]],
-  [/^GET \/nurse\//, [N, A]], [/^POST \/nurse\/events\/:id\/(check-ins|walk-ins)$/, [N]], [/^\S+ \/nurse\//, [N, A]], [/^POST \/bags\/next-id$/, [N, A]], [/^GET \/bags\//, [N, S, L, A]],
+  [/^\S+ \/donor\//, [D]], [/^(GET|POST) \/me\/|^POST \/auth\/password\/(change|set)$/, [D, N, H, S, L, A, K, P]],
+  [/^GET \/nurse\/records$/, [N]], [/^GET \/phlebotomy\/records$/, [H]], [/^GET \/nurse\//, [N, H, A]], [/^POST \/nurse\/events\/:id\/join$/, [N, H]], [/^POST \/nurse\/events\/:id\/(check-ins|walk-ins)$/, [N]],
+  [/^\S+ \/nurse\/events\/:id\/queue\//, [N, A]], [/^\S+ \/nurse\/events\/:id\/bags/, [H, A]], [/^POST \/nurse\/events\/:id\/(close|handovers)$/, [N, H, A]], [/^POST \/bags\/next-id$/, [H, A]], [/^GET \/bags\//, [N, H, S, L, A]],
   [/^\S+ \/srbtc\//, [S]], [/^\S+ \/rbtc\//, [L]], [/^\S+ \/drives/, [A, K]], [/^GET \/oversight/, [A, K, P]], [/^\S+ \/admin\//, [A]],
 ];
-let k: Kit; beforeAll(async () => { k = await boot(); }); afterAll(() => k.close());
+// Loaded after boot: importing the server earlier would connect it to the shared template database
+let k: Kit, routes: (typeof import('../src/http.js'))['routes']; beforeAll(async () => { k = await boot(); ({ routes } = await import('../src/http.js')); }); afterAll(() => k.close());
 const fill = (u: string) => u.replace(/:bag/, 'NOBAG001').replace(/:lang/, 'en').replace(/:version/, '1').replace(/:key/, 'x').replace(/:token/, 'x').replace(/:\w+/g, uuid());
 
 it('has a rule for every route', () => { const open = routes.filter((r) => r.perm === 'public' || r.perm === 'session').map((r) => `${r.method} ${r.url}`); expect(open.every((u) => /\/(auth|public)\/|^GET \/me$/.test(u))).toBe(true); expect(routes.length).toBeGreaterThan(110); for (const r of routes.filter((x) => x.perm !== 'public' && x.perm !== 'session')) expect(MATRIX.some(([m]) => m.test(`${r.method} ${r.url}`)), `${r.method} ${r.url}`).toBe(true); });
