@@ -12,6 +12,10 @@ Everything here is done in the Render dashboard, on the service, under **Environ
 1. Make an account at [resend.com](https://resend.com) and verify `iamkenyanbyblood.org` with the DNS records it gives you.
 2. In Render add `EMAIL_PROVIDER=resend`, `EMAIL_RESEND_API_KEY` and `EMAIL_FROM`, for example `Kenyan By Blood <damu@iamkenyanbyblood.org>`.
 
+In Resend give the API key **Sending access** only. Before you save on a practice system, know that a KBBF, KNBTS or Permanent Secretary account with a real email will then be asked for a code sent to that address. The invented `.test` accounts keep their password alone.
+
+To test: register with your own email, pre-register for a drive, and look for "you are booked". Failures and the reason show under **Messages** in the KBBF account.
+
 Until this is done, donor cards show in the system but no email leaves it, and administrators, KNBTS and the Permanent Secretary sign in with a password alone.
 
 ## 3. SMS (can follow later)

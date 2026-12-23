@@ -47,4 +47,7 @@ export async function flush() {
 /** Signing out clears what was remembered. Unsent work stays, encrypted, for the same person. */
 export async function forget() { await db.packs.where('user').equals(me).delete().catch(() => {}); me = ''; put({ ops: [], told: [] }); }
 export const packTime = async (url: string) => (await db.packs.get(me + url))?.at ?? null;
-export async function draft<T>(id: string, v?: T | null): Promise<T | null> { const k = 'draft:' + id; if (v === undefined) { const p = await db.packs.get(k); if (!p) return null; if (Date.now() - Date.parse(p.at) > 864e5) { await db.packs.delete(k); return null; } return open<T>(p.box).catch(() => null); } if (v === null) await db.packs.delete(k); else await db.packs.put({ id: k, user: 'draft', at: new Date().toISOString(), box: await seal(v) }); return null; }
+/** Saves of one draft run in order and only the newest is kept, so a slow old save never replaces a newer one or brings back a cleared draft. */
+const turns = new Map<string, { n: number; p: Promise<unknown> }>();
+function inTurn(k: string, job: () => Promise<unknown>) { const t = turns.get(k), n = (t?.n ?? 0) + 1, p = (t?.p ?? Promise.resolve()).catch(() => {}).then(() => (turns.get(k)!.n === n ? job() : undefined)); turns.set(k, { n, p }); return p; }
+export async function draft<T>(id: string, v?: T | null): Promise<T | null> { const k = 'draft:' + id; if (v === undefined) { const p = await db.packs.get(k); if (!p) return null; if (Date.now() - Date.parse(p.at) > 864e5) { await db.packs.delete(k); return null; } return open<T>(p.box).catch(() => null); } await inTurn(k, async () => (v === null ? db.packs.delete(k) : db.packs.put({ id: k, user: 'draft', at: new Date().toISOString(), box: await seal(v) }))); return null; }
