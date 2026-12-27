@@ -3,7 +3,7 @@ import { Fail, route } from '../http.js';
 import { env } from '../env.js';
 import { googleOn } from '../google.js';
 route({ method: 'GET', url: '/public/config', perm: 'public', door: 'donor', handler: async ({ tx }) => {
-  const s = Object.fromEntries((await tx`select key,value from donor_api.public_settings`).map((r) => [r.key, r.value])); return { ...s.display, test_system: env.testSystem, google: googleOn() };
+  const s = Object.fromEntries((await tx`select key,value from donor_api.public_settings`).map((r) => [r.key, r.value])); return { ...s.display, test_system: env.testSystem, google: googleOn(), main_site: env.mainSite || null };
 } });
 route({ method: 'GET', url: '/public/events', perm: 'public', door: 'donor', handler: async ({ tx, q }) =>
   tx`select * from donor_api.events where status='ACTIVE' and event_date>=bms.today() and (${q.county ?? null}::text is null or county=${q.county ?? null}) and (${q.type ?? null}::text is null or ${q.type ?? null}=any(blood_types_needed::text[])) order by event_date, start_time limit 200` });

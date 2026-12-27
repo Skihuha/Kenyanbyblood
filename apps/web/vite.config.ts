@@ -9,6 +9,7 @@ export default defineConfig({
     // The app shell only. Answers from the server are never put in the browser's cache; offline data is encrypted separately.
     workbox: { globPatterns: ['**/*.{js,css,html,woff2}', 'img/emblem*', 'img/*-480.webp'], navigateFallback: '/index.html', navigateFallbackDenylist: [/^\/api\//, /^\/healthz/, /^\/readyz/], runtimeCaching: [{ urlPattern: /\/img\/.*-1200\.webp$/, handler: 'CacheFirst', options: { cacheName: 'photos', expiration: { maxEntries: 30 } } }] },
   })],
+  css: { postcss: {} }, // stops the search in parent folders, where the website keeps its own Tailwind 3 settings
   server: { port: 5173, proxy: { '/api': 'http://localhost:8080' } },
   build: { target: 'es2022', chunkSizeWarningLimit: 700 },
 });

@@ -11,6 +11,8 @@ export const env = {
   /** Test systems show phone codes on screen because no SMS provider is connected, and carry a banner. Never use with real donors. */
   testSystem: e.TEST_SYSTEM === '1' || e.NODE_ENV !== 'production',
   publicUrl: (e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL ?? 'http://localhost:8080').replace(/\/$/, ''),
+  /** The foundation's website. When set, Home, About us and Contact open there, so visitors see one site. */
+  mainSite: /^https:\/\/[a-z0-9.-]+$/i.test((e.MAIN_SITE ?? '').replace(/\/$/, '')) ? e.MAIN_SITE!.replace(/\/$/, '') : '',
   sessionPepper: need('SESSION_PEPPER', 'dev-pepper'),
   idHashKey: need('ID_HASH_KEY', 'dev-hash-key'),
   /** "1:base64key,2:base64key"; the last one encrypts, all of them decrypt. */
