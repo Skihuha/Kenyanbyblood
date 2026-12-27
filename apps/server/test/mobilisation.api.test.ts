@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { addDays } from '@kbbf/shared';
-import { ANSWERS, GOOD, type Kit, boot, uuid, world } from './kit.js';
+import { ANSWERS, GOOD, type Kit, boot, madeUp, uuid, world } from './kit.js';
+const P1 = madeUp();
 let k: Kit, w: Awaited<ReturnType<typeof world>>; beforeAll(async () => { k = await boot(); w = await world(k); }); afterAll(() => k.close());
 const bag = (id: string, q: string, o = {}) => ({ bag_id: id, queue_entry_id: q, volume_ml: 450, collection_time: new Date().toISOString(), blood_type: 'O+', entry_method: 'SCANNED', ...o });
 
@@ -81,7 +82,7 @@ describe('without a text message service', () => {
   it('lets donors register with an unchecked number, but never claim another record', async () => {
     const { env } = await import('../src/env.js'); env.testSystem = false; try {
       const c = k.client(), s = await c.call('POST', '/auth/register/start', { phone: '0733000111' }); expect(s.body).toMatchObject({ state: 'new' }); expect(s.body.test_code).toBeUndefined();
-      const walk = await k.donor(), [x] = await k.sys((tx) => tx`select phone_number from bms.donors where donor_id=${walk.id}`); expect((await c.call('POST', '/auth/register/start', { phone: x.phone_number })).body.code).toBe('PHONE_EXISTS'); const { ticket } = await import('../src/crypto.js'); expect((await c.call('POST', '/auth/claim', { ticket: ticket(x.phone_number, false), date_of_birth: '1995-01-01', password: 'samaki-mchele-jua-9' })).body.code).toBe('CODE_WRONG');
+      const walk = await k.donor(), [x] = await k.sys((tx) => tx`select phone_number from bms.donors where donor_id=${walk.id}`); expect((await c.call('POST', '/auth/register/start', { phone: x.phone_number })).body.code).toBe('PHONE_EXISTS'); const { ticket } = await import('../src/crypto.js'); expect((await c.call('POST', '/auth/claim', { ticket: ticket(x.phone_number, false), date_of_birth: '1995-01-01', password: P1 })).body.code).toBe('CODE_WRONG');
     } finally { env.testSystem = true; }
   });
 });

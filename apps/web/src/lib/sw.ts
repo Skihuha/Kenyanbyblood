@@ -338,7 +338,7 @@ export const SW: Record<string, string> = {
   "Last used": "Kilitumika mwisho",
   "Donors use their phone number. Staff use their email address.": "Wachangiaji hutumia nambari ya simu. Wafanyakazi hutumia barua pepe.",
   "Phone number or email": "Nambari ya simu au barua pepe",
-  "Password": "Nenosiri",
+  "Password": "Nenosiri lako",
   "Reset your password": "Weka nenosiri jipya",
   "New password": "Nenosiri jipya",
   "Donors 10 or more characters, staff 12 or more. Three unrelated words work well.": "Wachangiaji herufi 10 au zaidi, wafanyakazi 12 au zaidi. Maneno matatu yasiyohusiana yanafaa.",

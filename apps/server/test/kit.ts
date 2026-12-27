@@ -2,13 +2,15 @@ import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import type { Role } from '@kbbf/shared';
 export const uuid = randomUUID;
+/** A new made-up password on every run, so that none is ever written in the code. */
+export const madeUp = () => `${uuid().slice(0, 8)}-Kb-${uuid().slice(0, 8)}`;
 export async function boot() {
   const base = process.env.TEST_BASE!, name = `${process.env.TPL}_${Math.random().toString(36).slice(2, 8)}`, admin = postgres(base, { max: 1, onnotice: () => {} });
   for (let i = 0; ; i++) try { await admin.unsafe(`create database ${name} template ${process.env.TPL}`); break; } catch (e) { if (i > 40) throw e; await new Promise((r) => setTimeout(r, 150)); } await admin.end();
   process.env.DATABASE_URL = base.replace(/\/[^/]*$/, '/' + name); process.env.DB_POOL = '6';
   const { build } = await import('../src/app.js'), db = await import('../src/db.js'), cr = await import('../src/crypto.js'); const app = await build({ live: false });
   const sys = <T>(f: (tx: any) => Promise<T>) => db.asSystem(f);
-  const PW = 'maziwa-lala-treni-7', hash = await cr.hashPassword(PW);
+  const PW = madeUp(), hash = await cr.hashPassword(PW);
   type Client = { cookie: string; user_id: string; call: (m: string, url: string, body?: any, o?: { key?: string; offline?: boolean; lang?: string }) => Promise<{ status: number; body: any; raw: string; headers: any }> };
   const client = (cookie = '', user_id = ''): Client => { const self: Client = { cookie, user_id, call: async (m, url, body, o = {}) => {
     const r = await app.inject({ method: m as any, url: url.startsWith('/api') ? url : '/api/v1' + url, headers: { 'x-kbbf': '1', 'idempotency-key': o.key ?? uuid(), ...(self.cookie ? { cookie: self.cookie } : {}), ...(o.offline ? { 'x-offline': '1' } : {}), ...(o.lang ? { 'accept-language': o.lang } : {}) }, ...(body === undefined && m === 'GET' ? {} : { payload: body ?? {} }) });
