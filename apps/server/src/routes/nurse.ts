@@ -1,4 +1,4 @@
-import { type Clinical, S, ageOn, clearanceBlocks, nairobiDate, questionnaireFlags } from '@kbbf/shared';
+import { type Clinical, S, ageOn, clearanceBlocks, nairobiDate, restBlock, questionnaireFlags } from '@kbbf/shared';
 import { type C, Fail, route } from '../http.js';
 import { type Row, type Tx, annotate, elevated, publish, settings } from '../db.js';
 import { encrypt, idHash } from '../crypto.js';
@@ -105,8 +105,8 @@ route({ method: 'POST', url: '/nurse/events/:id/queue/:q/outcome', perm: 'nurse.
   if (q.screening_status === 'IN_SCREENING' && q.nurse_id !== user.user_id && user.role === 'NURSE') throw new Fail('TAKEN');
   // The idle timer may have returned the donor to the queue while this nurse was still working
   if (q.screening_status === 'PENDING') await tx`update bms.donor_queue_entries set screening_status='IN_SCREENING', nurse_id=${user.user_id}, screening_started_at=now() where queue_entry_id=${q.queue_entry_id}`;
-  const [d] = await tx`select sex, medical_hold, blood_type, first_name from bms.staff_donor_card where donor_id=${q.donor_id}`;
-  if (b.outcome === 'CLEARED') { const why = clearanceBlocks(b, d!.sex, b.questionnaire_ok, await clinical(tx), d!.medical_hold); if (why.length) throw new Fail('NOT_CLEARABLE', { reasons: why }); }
+  const [d] = await tx`select sex, medical_hold, blood_type, first_name, last_donation from bms.staff_donor_card where donor_id=${q.donor_id}`;
+  if (b.outcome === 'CLEARED') { const why = clearanceBlocks(b, d!.sex, b.questionnaire_ok, await clinical(tx), d!.medical_hold, d!.last_donation); if (why.length) throw new Fail('NOT_CLEARABLE', { reasons: why }); }
   else if (b.until! <= nairobiDate()) throw new Fail('INVALID', { fields: { until: 'future' } });
   await tx`insert into bms.fitness_checks(queue_entry_id,nurse_id,haemoglobin_g_dl,hb_not_measured_reason,blood_pressure_sys,blood_pressure_dia,pulse_bpm,weight_kg,onsite_blood_type,questionnaire_ok,overall_outcome)
     values (${q.queue_entry_id},${user.user_id},${b.hb},${b.hb_not_measured_reason ?? null},${b.sys},${b.dia},${b.pulse},${b.weight},${b.blood_type ?? null},${b.questionnaire_ok},${b.outcome})`;
@@ -135,10 +135,12 @@ export async function saveBag(c: C, e: Row, b: Row) {
   if (nairobiDate(b.collection_time) < e.event_date) throw new Fail('TIME_BEFORE');
   const [q] = await tx`select donor_id from bms.donor_queue_entries where queue_entry_id=${b.queue_entry_id} and event_id=${e.event_id}`; if (!q) throw new Fail('NOT_FOUND');
   if ((await tx`select bms.bag_taken(${b.bag_id}) as t`)[0]!.t) throw new Fail('BAG_DUPLICATE');
+  // Cleared at two drives before either took blood: the blood exists, so it is recorded, and KBBF is told at once
+  const [before] = await tx`select sex, last_donation from bms.staff_donor_card where donor_id=${q.donor_id}`, rest = before && restBlock(before.sex, before.last_donation, await clinical(tx), nairobiDate(b.collection_time));
   const manual = b.entry_method === 'MANUAL'; if (manual) await annotate(tx, 'Bag number typed by hand, not scanned');
   await tx`insert into bms.blood_bags(bag_id,donor_id,queue_entry_id,event_id,nurse_id,blood_type,volume_ml,volume_confirmed,collection_time,expiry_date,id_entry_method,onsite_tests,notes)
     values (${b.bag_id},${q.donor_id},${b.queue_entry_id},${e.event_id},${user.user_id},${b.blood_type},${b.volume_ml},${b.volume_confirmed},${b.collection_time},${e.event_date},${b.entry_method},${tx.json(b.onsite_tests)},${b.notes ?? null})`;
-  if (manual) await annotate(tx, '');
+  if (manual) await annotate(tx, ''); if (rest) await tellAdmin(tx, 'admin.rest_period', 'rest:' + b.bag_id, `Bag ${b.bag_id} was taken before the donor's rest period was over. ${rest}. Please call the donor and check they are well.`, '/admin/trace?bag=' + b.bag_id);
   await tellDonor(tx, q.donor_id, 'donor.card', 'card:' + b.bag_id, { event_name: e.event_name }, '/me/card'); await publish(tx, 'inbound:' + e.nearest_centre_id);
 }
 route({ method: 'POST', url: '/nurse/events/:id/bags', perm: 'nurse.collect', body: S.bag, handler: async (c) => {

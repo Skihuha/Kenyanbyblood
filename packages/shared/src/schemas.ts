@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { BLOOD_TYPES, PHOTOS, ROLES } from './domain.js';
 import { COUNTIES } from './counties.js';
+import { PARTNER_TYPES } from './record.js';
 import { inCounty } from './subcounties.js';
 import { BAG_ID, QUESTIONS, cleanBagId, cleanPhone } from './rules.js';
 
@@ -117,6 +118,8 @@ export const S = {
   display: z.object({ national_service: text(100), health_line: text(30), support_phone: text(30), support_email: zEmail, alert_strip: z.string().max(140).nullable(),
     whatsapp_url: z.string().trim().max(200).regex(/^https:\/\/(www\.)?(whatsapp\.com|chat\.whatsapp\.com|wa\.me)\/\S+$/).nullable().default(null),
     baseline: z.object({ donors: z.number().int().min(0), drives: z.number().int().min(0), locations: z.number().int().min(0) }) }),
+  record: z.object({ drives: z.array(z.object({ source_ref: text(40), event_name: text(300), event_date: zDate, venue: z.string().max(200).nullable(), team: z.string().max(120).nullable(), county: zCounty, sub_county: z.string().max(100).nullable(), partner: z.string().max(200).nullable(), partner_type: z.enum(PARTNER_TYPES), units: z.number().int().min(0).max(20000), cost_kes: z.number().int().min(0).max(100_000_000).nullable() }).refine((d) => !d.sub_county || areaOk({ county: d.county, sub_county: d.sub_county }), { path: ['sub_county'] })).max(1000).refine((l) => new Set(l.map((d) => d.source_ref)).size === l.length, 'repeated'), model: z.object({ fixed: z.number().int().positive(), per_unit: z.number().int().positive() }).nullable() }).refine((v) => v.drives.length > 0 || v.model),
+  record_place: z.object({ county: zCounty, sub_county: z.string().max(100).nullable() }).refine((d) => !d.sub_county || areaOk({ county: d.county, sub_county: d.sub_county }), { path: ['sub_county'] }),
   statistics: z.object({ from: zDate, to: zDate, county: zCounty.optional() }).refine((v) => v.to >= v.from && Date.parse(v.to) - Date.parse(v.from) < 400 * 864e5, { path: ['to'] }),
   planning: z.object({ weekly_units: z.record(zBlood, z.number().min(0).max(100000)) }),
   template: z.object({ body: text(480, 10) }),

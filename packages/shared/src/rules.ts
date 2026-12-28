@@ -32,6 +32,12 @@ export function nextEligible(sex: Sex, lastDonation: string | null, deferralUnti
   return both.at(-1) ?? null;
 }
 
+/** Says when someone may give again, if the rest after their last donation is not over. */
+export function restBlock(sex: Sex, last: string | null | undefined, c: Clinical, on = nairobiDate()): string | null {
+  const until = last ? nextEligible(sex, last, null, c)! : null; if (!last || !until || until <= on) return null;
+  const say = (d: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(d + 'T00:00:00Z')); return `Gave blood on ${say(last)}. Can give again from ${say(until)}`;
+}
+
 export interface Readings { hb: number | null; sys: number; dia: number; pulse: number; weight: number }
 export interface Check { key: 'hb' | 'sys' | 'dia' | 'pulse' | 'weight'; ok: boolean; limit: string; message: string }
 export function checkReadings(r: Partial<Readings>, sex: Sex, c: Clinical): Check[] {
@@ -51,10 +57,11 @@ export function checkReadings(r: Partial<Readings>, sex: Sex, c: Clinical): Chec
   return out;
 }
 /** Every reason a donor may not be cleared. An empty list is the only thing that enables the button. */
-export function clearanceBlocks(r: Partial<Readings>, sex: Sex, questionnaireOk: boolean | null, c: Clinical, hold = false): string[] {
+export function clearanceBlocks(r: Partial<Readings>, sex: Sex, questionnaireOk: boolean | null, c: Clinical, hold = false, last: string | null = null): string[] {
   const missing = ([['hb', 'haemoglobin'], ['sys', 'upper blood pressure'], ['dia', 'lower blood pressure'], ['pulse', 'pulse'], ['weight', 'weight']] as const)
     .filter(([k]) => r[k] == null).map(([, n]) => n);
-  return [
+  const rest = restBlock(sex, last, c); return [
+    ...(rest ? [rest] : []),
     ...(hold ? ['Refer this donor to the KBBF medical team'] : []),
     ...(missing.length ? [`Still to measure: ${missing.join(', ')}`] : []),
     ...checkReadings(r, sex, c).filter((x) => !x.ok).map((x) => x.message),

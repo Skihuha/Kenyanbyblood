@@ -99,5 +99,12 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 - [x] **17 Statistics.** `e2e/pages.spec.ts` opens them for all three roles at phone and desktop size with accessibility checks
 - [~] **18 Real use.** **Missing:** the steps in [go-live.md](../go-live.md), which need KBBF's own accounts, and the launch gate of phase 12
 
+## Phase 19 · KBBF's own figures, and the pressure test
+- [x] Past drives uploaded from KBBF's workbook, with a check before saving. `packages/shared/src/record.unit.test.ts`, `e2e/statistics.spec.ts`
+- [x] Statistics on the left for KBBF, the national service and the Permanent Secretary: overview, places, institutions, days and months, rankings, donors, and costs for KBBF only. `e2e/statistics.spec.ts`, `e2e/pages.spec.ts`
+- [x] Pressure test: 120 people at three drives, six nurses and six phlebotomists, everything pressed twice, bags lost and swapped, and every bag accounted for at the end. `apps/server/test/pressure.api.test.ts`
+
+**Done when** the figures equal the workbook's own totals; no cost reaches another role; the pressure test passes with nothing lost or doubled.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

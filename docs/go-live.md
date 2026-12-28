@@ -43,3 +43,6 @@ Then sign in, delete `FIRST_ADMIN_PASSWORD`, and in the system: **Set-up** add t
 - Paid Render and Supabase plans: the free ones sleep and have no daily backup. Restore a backup once, to prove that it works.
 - An independent security test.
 - One pilot drive with paper beside the system, comparing every bag.
+
+## KBBF's past drives
+Starting fresh empties the system, so upload the drive workbook again afterwards: **Past drives**, then **Upload workbook**, check the totals, then **Add**. Then fill in the missing sub-counties from the **No sub-county** tab.

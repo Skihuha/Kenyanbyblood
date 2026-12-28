@@ -50,4 +50,10 @@ select t.is((select count(*)::text from jsonb_array_elements(knbts_api.statistic
 select t.is((select (knbts_api.statistics(bms.today()-29,bms.today())::text ~ 'KNBM|D2|donor_id|M10')::text),'false','totals carry no person and no bag');
 set role bms_staff; select t.act('KBBF_ADMIN',:adm);
 select t.is((select x->>'n' from jsonb_array_elements(knbts_api.statistics(bms.today()-29,bms.today())->'sub_counties') x where x->>'k'='Malindi'),'2','KBBF reads exact numbers');
+
+-- the record of past drives: money stays with KBBF, and nothing is deleted
+insert into bms.past_drives(source_ref,event_name,event_date,county,units,cost_kes) values ('T-1','Invented','2024-02-12','Kiambu',10,777);
+select t.is((select (knbts_api.drive_record(false)->'drives'->0->>'cost')),'777','KBBF reads what a drive cost');
+set role bms_knbts; select t.act('PS_OVERSIGHT','a0000000-0000-0000-0000-000000000098');
+select t.is((select (knbts_api.drive_record(false)::text ~ '777|cost')::text),'false','oversight never reads money'); select t.is((select jsonb_array_length(knbts_api.drive_record(false)->'drives')::text),'1','oversight reads the drives');
 reset role;

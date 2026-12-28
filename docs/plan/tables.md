@@ -1,6 +1,6 @@
 # Every table in the database
 
-Schema `bms`, 40 tables. People never touch it directly: the app reads through the views at the end, and each role sees only its own rows.
+Schema `bms`, 41 tables. People never touch it directly: the app reads through the views at the end, and each role sees only its own rows.
 
 | Group | Table | Holds |
 |---|---|---|
@@ -46,5 +46,7 @@ Schema `bms`, 40 tables. People never touch it directly: the app reads through t
 | | `job_runs` | Automatic jobs |
 
 `kbbf_meta.migrations` records which database changes have run. `kbbf_history.fresh_starts` appears after starting fresh.
+
+The record of drives held before this system is in `past_drives`: one row for each drive, uploaded by KBBF, with its place, host, units and cost. `knbts_api.drive_record` gives it to the dashboards and leaves the cost out for everyone but KBBF.
 
 Views: `donor_api` (10, a donor's own data and public pages), `knbts_api` (10 and the `statistics` function, totals without names), and two in `bms` that show staff only the part of a donor or a bag they need.

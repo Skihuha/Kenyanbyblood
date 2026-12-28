@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { Fail, limit, route } from '../http.js';
 import { type Row, type Tx, asSystem, withCtx } from '../db.js';
 import { sha } from '../crypto.js';
+import { env } from '../env.js';
 import { reportPdf } from '../pdf.js';
 import { niceDate } from '../notify.js';
 
@@ -32,6 +33,9 @@ route({ method: 'GET', url: '/oversight/statistics', perm: 'oversight.view', doo
   const v = S.statistics.safeParse(q.to ? q : { ...q, to: nairobiDate(), from: addDays(nairobiDate(), -(Math.min(Math.max(Number(q.days) || 90, 1), 366) - 1)) }); if (!v.success) throw new Fail('INVALID', { fields: { to: 'range' } });
   return statistics(tx, v.data.from, v.data.to, v.data.county ?? null);
 } });
+
+/** Every drive KBBF has held, for the drive dashboards. The database leaves money out for everyone but KBBF. */
+route({ method: 'GET', url: '/oversight/record', perm: 'oversight.view', door: 'knbts', handler: async ({ tx }) => ({ ...(await tx`select knbts_api.drive_record(${!env.testSystem}) r`)[0]!.r as Row, practice: env.testSystem }) });
 
 const TEST: Record<string, string> = { HIV: 'HIV Ag/Ab', HEP_B: 'Hepatitis B', HEP_C: 'Hepatitis C', SYPHILIS: 'Syphilis', BLOOD_GROUP: 'Blood group', CROSSMATCH: 'Crossmatch' };
 const year = (tx: Tx) => statistics(tx, addDays(nairobiDate(), -364), nairobiDate(), null);

@@ -94,6 +94,20 @@ describe('statistics', () => {
   });
 });
 
+describe('the record of past drives', () => {
+  const d = (o: any = {}) => ({ source_ref: 'T-1', event_name: 'Invented drive', event_date: '2024-02-12', venue: 'Hall', team: null, county: 'Kiambu', sub_county: null, partner: 'Example College', partner_type: 'Campus', units: 100, cost_kes: 7000, ...o }), up = (drives: any[], model: any = null, by = w.admin) => by.call('POST', '/admin/past-drives', { drives, model });
+  it('is brought in by KBBF once, updates instead of doubling, and keeps a place that a person has set', async () => {
+    expect((await up([d(), d({ source_ref: 'T-2', units: 40 })], { fixed: 5000, per_unit: 20 })).body).toMatchObject({ added: 2, changed: 0, same: 0 }); expect((await up([d(), d({ source_ref: 'T-2', units: 45 })])).body).toMatchObject({ added: 0, changed: 1, same: 1 });
+    const l = (await w.admin.call('GET', '/admin/past-drives')).body, id = l.find((x: any) => x.source_ref === 'T-1').past_drive_id; expect(l).toHaveLength(2); expect((await w.admin.call('PATCH', `/admin/past-drives/${id}`, { county: 'Kiambu', sub_county: 'Malindi' })).body.code).toBe('INVALID'); expect((await w.admin.call('PATCH', `/admin/past-drives/${id}`, { county: 'Kiambu', sub_county: 'Juja' })).status).toBe(200);
+    await up([d({ units: 101 })]); expect((await w.admin.call('GET', '/admin/past-drives')).body.find((x: any) => x.source_ref === 'T-1')).toMatchObject({ units: 101, sub_county: 'Juja' }); for (const bad of [[d({ units: -1 })], [d({ county: 'Atlantis' })], [d(), d()], [d({ event_date: '2024-02-31' })], []]) expect((await up(bad)).body.code, JSON.stringify(bad)).toBe('INVALID');
+  });
+  it('shows the drives to oversight without any money, and practice drives to nobody', async () => {
+    const a = (await w.admin.call('GET', '/oversight/record')).body; expect(a.money).toBe(true); expect(a.model.fixed).toBe(5000); expect(a.drives.map((x: any) => x.cost)).toEqual([7000, 7000]); expect(a.drives.every((x: any) => x.id.startsWith('T-'))).toBe(true);
+    for (const who of [w.ps, w.knbts]) { const r = await who.call('GET', '/oversight/record'); expect(r.body.drives).toHaveLength(2); expect(r.body.money).toBe(false); expect(r.body.model).toBeNull(); expect(r.raw).not.toMatch(/cost|7000/); expect((await up([d()], null, who)).status).toBe(403); }
+    const { env } = await import('../src/env.js'); try { env.testSystem = false; await k.sys((tx) => tx`select 1`); const live = (await w.ps.call('GET', '/oversight/record')).body, [n] = await k.sys((tx) => tx`select count(*)::int n from bms.drive_events where status='COMPLETE' and event_kind='DRIVE'`); expect(live.drives).toHaveLength(2 + n!.n); } finally { env.testSystem = true; }
+  });
+});
+
 describe('starting fresh', () => {
   it('moves practice data aside once, keeps it, and leaves an empty working system', async () => {
     const postgres = (await import('postgres')).default, base = process.env.TEST_BASE!, name = `${process.env.TPL}_fresh`, adm = postgres(base, { max: 1, onnotice: () => {} }); await adm.unsafe(`create database ${name} template ${process.env.TPL}`); await adm.end(); const url = base.replace(/\/[^/]*$/, '/' + name), { startFresh } = await import('../src/fresh.js'), { migrate } = await import('../src/migrate.js');
