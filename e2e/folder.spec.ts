@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const folder = new URL(process.env.PUBLIC_URL || 'http://x').pathname.replace(/\/$/, '');
 if (folder) {
   test('every file and call stays inside the folder, so nothing touches the website', async ({ page }) => {
-    const out: string[] = []; page.on('request', (r) => { const u = new URL(r.url()); if (/^http/.test(u.protocol) && !u.pathname.startsWith(folder + '/') && u.pathname !== folder) out.push(u.pathname); });
+    const out: string[] = []; page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && !u.pathname.startsWith(folder + '/') && u.pathname !== folder) out.push(u.pathname); });
     for (const at of ['', '/', '/events', '/login', '/centres']) { await page.goto(folder + at); await expect(page.locator('h1').first()).toBeVisible(); await page.waitForTimeout(500); }
     expect(out).toEqual([]); expect(await page.evaluate(() => [...document.images].filter((i) => i.complete && !i.naturalWidth).map((i) => i.src))).toEqual([]);
   });
