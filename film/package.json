@@ -1,0 +1,14 @@
+{
+  "name": "mkenya-damu-film",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "assets": "mkdir -p assets img && cp ../apps/web/dist/assets/*.css ../apps/web/dist/assets/*.woff2 assets/ && cp ../apps/web/dist/img/* img/ && cp ../apps/web/src/kenya-map.json .",
+    "build": "esbuild src/main.js --bundle --outfile=film.js",
+    "serve": "python3 -m http.server 8123"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

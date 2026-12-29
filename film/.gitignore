@@ -1,0 +1,13 @@
+node_modules/
+assets/
+img/
+fr/
+st/
+film.js
+kenya-map.json
+*.wav
+*.mp4
+*.jpg
+*.png
+progress.txt
+package-lock.json
