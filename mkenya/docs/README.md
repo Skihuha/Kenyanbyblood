@@ -50,10 +50,10 @@ She faces the viewer. "Pointing" points to the viewer's right, so put what she p
 This has not been done yet: nothing on the foundation's website changes until KBBF says where Mkenya Diary will live. `load.ts` recognises both plain and gzipped files, so `.glb` works too.
 
 ## Kept light
-- Nothing 3D is downloaded until she is about to come into view: about 0.26 MB of code, then 1.69 MB (full) or 0.91 MB (lite).
+- Nothing 3D is downloaded until she is about to come into view: about 0.26 MB of code, then 1.71 MB (full) or 0.92 MB (lite).
 - She stops drawing when out of view or in a hidden tab. For anyone who asks for less motion she holds one pose.
 - Without WebGL, or if the download fails, her picture is shown and nothing heavy is fetched.
-- Draco was measured: 1.54 MB instead of 1.69 MB, but it needs a decoder download of its own and a looser security policy. Plain gzip, unpacked by the browser, won. `npx @gltf-transform/cli draco web/mkenya.glb out.glb` makes a Draco copy if another tool wants one.
+- Draco was measured: 1.54 MB instead of 1.71 MB, but it needs a decoder download of its own and a looser security policy. Plain gzip, unpacked by the browser, won. `npx @gltf-transform/cli draco web/mkenya.glb out.glb` makes a Draco copy if another tool wants one.
 
 ## Change her and rebuild
 ```bash
