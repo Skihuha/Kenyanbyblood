@@ -1,3 +1,4 @@
+import { BASE } from './base';
 import { addDays, daysBetween, nairobiDate } from '@kbbf/shared';
 import { getLang, t } from './i18n';
 const loc = () => (getLang() === 'sw' ? 'sw-KE' : 'en-KE'); const TZ = 'Africa/Nairobi';
@@ -14,5 +15,5 @@ export const today = () => nairobiDate();
 export const daysLeft = (d: string) => daysBetween(today(), d);
 export const inDays = (d: string) => { const n = daysLeft(d); return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : n > 1 ? t('In {n} days', { n }) : day(d); };
 export const ago = (d: string | Date) => { const m = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 60000)); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-export const photo = (p: string | null | undefined, w: 480 | 1200 = 480) => `/img/${p || 'community'}-${w}.webp`;
+export const photo = (p: string | null | undefined, w: 480 | 1200 = 480) => `${BASE}/img/${p || 'community'}-${w}.webp`;
 export { addDays };

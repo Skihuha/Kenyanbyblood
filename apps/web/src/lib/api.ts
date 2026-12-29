@@ -1,5 +1,6 @@
 import { QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { BASE } from './base';
 import { getLang } from './i18n';
 export type Any = any;
 export class ApiError extends Error { constructor(public code: string, message: string, public action = '', public extra: Any = {}, public status = 0) { super(message); } get offline() { return this.code === 'OFFLINE'; } }
@@ -13,7 +14,7 @@ export async function api<T = Any>(method: string, url: string, body?: unknown, 
   const headers: Record<string, string> = { 'x-kbbf': '1', 'accept-language': getLang() }; if (idleFor() > 60_000) headers['x-background'] = '1'; // screens refreshing by themselves must not keep a session alive
   if (method !== 'GET') { headers['content-type'] = 'application/json'; headers['idempotency-key'] = o.key ?? uuid(); } if (o.offline) { headers['x-offline'] = '1'; headers['x-client-time'] = o.clientTime ?? new Date().toISOString(); }
   let r: Response; const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25_000);
-  try { r = await fetch('/api/v1' + url, { method, headers, credentials: 'same-origin', signal: stop.signal, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) }); } catch { throw new ApiError('OFFLINE', getLang() === 'sw' ? 'Hakuna mtandao.' : 'No connection.', getLang() === 'sw' ? 'Angalia mtandao wako ujaribu tena.' : 'Check your signal and try again.'); } finally { clearTimeout(timer); }
+  try { r = await fetch(BASE + '/api/v1' + url, { method, headers, credentials: 'same-origin', signal: stop.signal, body: method === 'GET' ? undefined : JSON.stringify(body ?? {}) }); } catch { throw new ApiError('OFFLINE', getLang() === 'sw' ? 'Hakuna mtandao.' : 'No connection.', getLang() === 'sw' ? 'Angalia mtandao wako ujaribu tena.' : 'Check your signal and try again.'); } finally { clearTimeout(timer); }
   const j = await r.json().catch(() => null); if (r.ok && j !== null) return j as T;
   if (!j?.code) throw new ApiError('OFFLINE', 'The service did not answer.', 'Try again in a moment.');
   const { code, message, action, ...extra } = j; if (code === 'REAUTH' && askPassword && !o.quiet && (await askPassword())) return api(method, url, body, o);
@@ -34,7 +35,7 @@ export function useSend<T = Any>(done?: (r: T, body: Any) => void, refresh: stri
 }
 /** Opens a file from the server, showing any problem in the page rather than in a blank tab. */
 export async function download(url: string, name: string) {
-  let r: Response; try { r = await fetch('/api/v1' + url, { credentials: 'same-origin' }); } catch { throw new ApiError('OFFLINE', 'No connection.', 'Check your signal and try again.'); } if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(j.code ?? 'SERVER', j.message ?? 'The file could not be made.', j.action ?? 'Try again.'); }
+  let r: Response; try { r = await fetch(BASE + '/api/v1' + url, { credentials: 'same-origin' }); } catch { throw new ApiError('OFFLINE', 'No connection.', 'Check your signal and try again.'); } if (!r.ok) { const j = await r.json().catch(() => ({})); throw new ApiError(j.code ?? 'SERVER', j.message ?? 'The file could not be made.', j.action ?? 'Try again.'); }
   save(await r.blob(), name);
 }
 export function save(b: Blob, name: string) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30_000); }

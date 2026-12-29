@@ -87,7 +87,7 @@ export async function mount(app: FastifyInstance) {
       try {
         if (write) { // another site cannot set this header, and the browser tells us where the page came from
           if (req.headers['x-kbbf'] !== '1') throw new Fail('FORBIDDEN');
-          const o = req.headers.origin; if (o && new URL(o).host !== req.headers.host && o !== env.publicUrl && env.prod) throw new Fail('FORBIDDEN');
+          const o = req.headers.origin; if (o && new URL(o).host !== req.headers.host && o !== new URL(env.publicUrl).origin && env.prod) throw new Fail('FORBIDDEN');
         }
         if (r.limit) limit(`${r.url}:${req.ip}`, r.limit * 5); // generous, because a whole drive can share one mobile network address
         if (r.perm !== 'public') {
@@ -120,7 +120,7 @@ export async function mount(app: FastifyInstance) {
           return out;
         };
         const out = door === 'system' ? await asSystem(work, who) : await withCtx(door === 'donor' ? 'bms_donor' : door === 'knbts' ? 'bms_knbts' : 'bms_staff', who, work);
-        if (reply.sent) return reply; if (out instanceof Go) return reply.redirect(out.url, 303);
+        if (reply.sent) return reply; if (out instanceof Go) return reply.redirect(out.url.startsWith('/') ? env.basePath + out.url : out.url, 303);
         return reply.send(out ?? { ok: true });
       } catch (e: any) {
         const f = translate(e);

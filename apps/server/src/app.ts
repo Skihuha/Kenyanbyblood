@@ -19,10 +19,17 @@ const mayHear = (role: Role, centre: string | null, topic: string) => {
   if (k === 'alerts') return true; if (k === 'inventory') return ['KBBF_ADMIN', 'RBTC', 'KNBTS', 'PS_OVERSIGHT'].includes(role); return false;
 };
 export async function build({ live = true } = {}) {
-  const app: FastifyInstance = Fastify({ trustProxy: env.prod, bodyLimit: 512 * 1024, genReqId: () => randomUUID(), disableRequestLogging: true, logger: process.env.LOG === '0' ? false : { level: 'info' } });
+  const base = env.basePath, inside = (u: string) => u === base || u.startsWith(base + '/') || u.startsWith(base + '?');
+  const app: FastifyInstance = Fastify({ rewriteUrl: (r) => { const u = r.url ?? '/'; if (!base || !inside(u)) return u; const rest = u.slice(base.length); return rest.startsWith('/') ? rest : '/' + rest; }, trustProxy: env.prod, bodyLimit: 512 * 1024, genReqId: () => randomUUID(), disableRequestLogging: true, logger: process.env.LOG === '0' ? false : { level: 'info' } });
+  /** Sharing an address: pages live under the folder, so a page asked for without it is sent there. The health checks and the API answer at both. */
+  if (base) app.addHook('onRequest', async (req, reply) => {
+    const u = req.originalUrl; if (inside(u) || /^\/(api\/|healthz|readyz)/.test(u) || !['GET', 'HEAD'].includes(req.method)) return;
+    if (u === '/sw.js') return reply.type('text/javascript').header('cache-control', 'no-cache').send("self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.registration.unregister().then(()=>self.clients.matchAll({type:'window'})).then((l)=>l.forEach((c)=>c.navigate(c.url)))));"); // retires the copy a browser saved before the move
+    return reply.redirect(base + (u.startsWith('//') ? '/' : u), 302);
+  });
   await app.register(cookie); await app.register(compress, { global: true });
   app.addHook('onSend', async (req, reply) => {
-    reply.headers({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(self), geolocation=(self), microphone=()', 'x-request-id': req.id,
+    reply.headers({ 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'strict-origin-when-cross-origin', 'permissions-policy': 'camera=(self), geolocation=(self), microphone=()', 'x-request-id': req.id, ...(env.testSystem ? { 'x-robots-tag': 'noindex' } : {}),
       'content-security-policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'", ...(env.prod ? { 'strict-transport-security': 'max-age=31536000; includeSubDomains' } : {}) });
     if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
   });

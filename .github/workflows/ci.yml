@@ -37,3 +37,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- --trace off
         env: { WIDTHS: "390,768,1440" }
+      - name: The same system inside the website, under /bms
+        run: npm run e2e -- folder accounts journey --trace off
+        env: { PUBLIC_URL: "http://localhost:8090/bms" }

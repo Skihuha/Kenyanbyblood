@@ -38,9 +38,9 @@ for (const [who, auth, go] of PAGES.slice(0, 2)) test(`${who} screens are fully 
   if (auth) await page.request.patch('/api/v1/donor/profile', { headers: { 'x-kbbf': '1', 'idempotency-key': crypto.randomUUID() }, data: { language: 'en' } }); await c.close(); expect([...bad].join('\n')).toBe('');
 });
 test('with the foundation website set, Home, About us and Contact open there and the rest stays here', async ({ page }) => {
-  const main = 'https://www.iamkenyanbyblood.org'; await page.route('**/api/v1/public/config', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), main_site: main } }); });
+  const main = 'https://www.iamkenyanbyblood.org', folder = new URL(process.env.PUBLIC_URL || 'http://x').pathname.replace(/\/$/, ''); await page.route('**/api/v1/public/config', async (r) => { const a = await r.fetch(); await r.fulfill({ response: a, json: { ...(await a.json()), main_site: main } }); });
   await page.setViewportSize({ width: 1440, height: 900 }); await page.goto('/events'); const nav = page.getByRole('navigation', { name: 'Main' });
   for (const [name, path] of [['Home', '/'], ['About us', '/about'], ['Contact', '/contact']]) await expect(nav.getByRole('link', { name, exact: true })).toHaveAttribute('href', main + path);
-  await expect(page.getByRole('link', { name: 'Kenyan By Blood, home' }).first()).toHaveAttribute('href', main + '/'); await expect(nav.getByRole('link', { name: 'Blood drives' })).toHaveAttribute('href', '/events');
+  await expect(page.getByRole('link', { name: 'Kenyan By Blood, home' }).first()).toHaveAttribute('href', main + '/'); await expect(nav.getByRole('link', { name: 'Blood drives' })).toHaveAttribute('href', folder + '/events');
   await page.setViewportSize({ width: 390, height: 844 }); await page.getByRole('button', { name: 'Menu' }).click(); await expect(page.getByRole('navigation', { name: 'Menu' }).getByRole('link', { name: 'Contact' })).toHaveAttribute('href', main + '/contact');
 });

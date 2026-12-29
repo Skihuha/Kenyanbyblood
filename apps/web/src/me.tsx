@@ -1,3 +1,4 @@
+import { BASE } from './lib/base';
 import { useQuery } from '@tanstack/react-query';
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -23,7 +24,7 @@ export function Guard({ need, children }: { need?: Permission; children: ReactNo
   const q = useMe(), at = useLocation(), m = q.data; useEffect(() => { if (m?.next === 'home') { void startOffline(m.user_id); if (m.role === 'DONOR' && m.language !== getLang()) setLang(m.language); } }, [m?.user_id, m?.next]);
   if (q.isPending) return <div className="wrap py-10"><Skeleton /></div>; if (q.isError) return <div className="wrap py-10"><Empty title="We cannot reach the service">{t('Check your connection and try again.')}<Btn z="sm" onClick={() => void q.refetch()}>Try again</Btn></Empty></div>;
   if (!m) return <Navigate to={`/login?next=${encodeURIComponent(at.pathname + at.search)}`} replace />; if (m.next !== 'home') return <Navigate to="/sign-in-code" state={{ back: at.pathname }} replace />;
-  if (need && !m.permissions.includes(need)) return <div className="wrap py-10"><Empty title="This page is not part of your account">{t('If you need it for your work, contact KBBF administration.')}<Btn z="sm" onClick={() => location.assign(HOME[m.role])}>Go to my home</Btn></Empty></div>; return <>{children}</>;
+  if (need && !m.permissions.includes(need)) return <div className="wrap py-10"><Empty title="This page is not part of your account">{t('If you need it for your work, contact KBBF administration.')}<Btn z="sm" onClick={() => location.assign(BASE + HOME[m.role])}>Go to my home</Btn></Empty></div>; return <>{children}</>;
 }
 /** Password check before serious actions, idle warning, and return to sign-in when a session ends. */
 export function Session() {

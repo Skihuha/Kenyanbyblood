@@ -10,7 +10,9 @@ export const env = {
   databaseUrl: need('DATABASE_URL', 'postgres://postgres:dev@localhost:5433/kbbf_dev'),
   /** Test systems show phone codes on screen because no SMS provider is connected, and carry a banner. Never use with real donors. */
   testSystem: e.TEST_SYSTEM === '1' || e.NODE_ENV !== 'production',
-  publicUrl: (e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL ?? 'http://localhost:8080').replace(/\/$/, ''),
+  publicUrl: (e.PUBLIC_URL || e.RENDER_EXTERNAL_URL || 'http://localhost:8080').replace(/\/$/, ''),
+  /** The folder the system lives in when it shares an address with the website: PUBLIC_URL https://…/bms gives /bms. Empty when it has an address of its own. */
+  basePath: new URL(e.PUBLIC_URL || 'http://x').pathname.replace(/\/+$/, ''),
   /** The foundation's website. When set, Home, About us and Contact open there, so visitors see one site. */
   mainSite: /^https:\/\/[a-z0-9.-]+$/i.test((e.MAIN_SITE ?? '').replace(/\/$/, '')) ? e.MAIN_SITE!.replace(/\/$/, '') : '',
   sessionPepper: need('SESSION_PEPPER', 'dev-pepper'),
