@@ -1,8 +1,9 @@
 node_modules/
 assets/
 img/
-fr/
-st/
+fr*/
+st*/
+fr*.txt
 film.js
 kenya-map.json
 *.wav
