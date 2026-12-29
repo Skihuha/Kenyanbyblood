@@ -688,4 +688,9 @@ export const SW: Record<string, string> = {
   "Answer both questions to continue": "Jibu maswali yote mawili ili kuendelea",
   "Details and agreement": "Maelezo na makubaliano",
   "Your phone": "Simu yako",
+  "1 drop is 100 people": "Tone 1 ni watu 100",
+  "1 square is 1 drive": "Mraba 1 ni kampeni 1",
+  "1 pin is 1 place": "Alama 1 ni mahali 1",
+  "Every drive, every donor and every bag of blood, in one place.": "Kila kampeni, kila mchangiaji na kila mfuko wa damu, mahali pamoja.",
+  "The foundation": "Wakfu",
 };

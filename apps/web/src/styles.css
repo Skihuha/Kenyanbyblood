@@ -41,6 +41,7 @@
 @keyframes menu-in { from { transform: translateY(-6px) scale(.98); opacity: 0; } } .menu-in { animation: menu-in .2s ease-out; }
 @keyframes board-in { from { transform: translateY(8px); opacity: 0; } } .board > * { animation: board-in .4s cubic-bezier(.22,1,.36,1) backwards; } .board > :nth-child(2) { animation-delay: .05s; } .board > :nth-child(n+3) { animation-delay: .1s; } .board-cell { animation: pop .4s ease-out backwards; }
 @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.08); } } .pop { animation: pop .5s ease-out; }
+@keyframes tally { from { transform: scale(0); } 70% { transform: scale(1.15); } } .tally { animation: tally .35s ease-out backwards; transform-box: fill-box; transform-origin: center; }
 @keyframes shimmer { to { background-position: -200% 0; } } .skeleton { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%) 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 @media print { header, nav, footer, .no-print { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }

@@ -125,5 +125,12 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** a donor can go from the front page to the queue at 390 and 1440 in English and Swahili; an incomplete or unsigned form is refused by the server; no donor page names an illness.
 
+## Phase 23 · Phones, the moving background and numbers as pictures
+- [x] Every visitor and donor page holds at 320 wide (an iPhone set to larger text): name on one line, buttons of one width, no list cut off. `e2e/pages.spec.ts`
+- [x] The moving map of Kenya, on the front page and behind sign-in (D30). `apps/web/src/lights.tsx`
+- [x] The front page's numbers as pictures, and one footer for every visitor and donor page. `apps/web/src/tally.tsx`, `apps/web/src/shell.tsx`
+
+**Done when** the page tests pass at 320, 390, 768 and 1440 with no accessibility faults, and the background stands still for less motion.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

@@ -12,7 +12,7 @@ Format: **Button** → what happens → what the person sees. If a button is not
 
 ---
 ## A. Public site
-**A1 Home `/`** Alert strip · flag-wash hero "Blood donation has the power to save lives" · three action cards · impact numbers from live data plus the pre-system baseline · how it works in four photos · next drives · gallery · closing red section · footer.
+**A1 Home `/`** Alert strip · deep red hero with the moving map of Kenya, sign-up, sign-in and "What brings you here?" · next drives with the calendar · KBBF so far, in pictures · what your account does · footer (D28, D30).
 - **Donate now** (header, green) → A2 if there is a drive to book, else register
 - **Become a donor** → B1 · **Find a drive** → A2 · **Find a centre** → A4 · **I have an account** → sign in
 - Event card → A3 · **×** on the strip → hidden for that alert only
