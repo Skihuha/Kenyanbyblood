@@ -132,5 +132,13 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** the page tests pass at 320, 390, 768 and 1440 with no accessibility faults, and the background stands still for less motion.
 
+## Phase 24 · Mkenya, the 3D character
+- [x] The full character in Blender: face, hair, clothes, skeleton, ten face shapes, six clips, the official logo (D31). `mkenya/blender/mkenya.blend`
+- [x] Small web files, a full and a light one, and a component any page can use. `apps/web/src/mkenya`, `mkenya/docs/README.md`
+- [x] A page to look at her, with her picture where 3D cannot run. `apps/web/src/pages/mkenya.tsx`, `e2e/mkenya.spec.ts`
+- [ ] Mkenya Diary itself. Waits for KBBF: where it lives, and the words she says.
+
+**Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

@@ -47,7 +47,8 @@ export async function build({ live = true } = {}) {
     const f = (t: string) => { if (mayHear(u.role, u.centre_id, t)) reply.raw.write(`data: ${t}\n\n`); }; ears.add(f); const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
     const recheck = setInterval(async () => { if (!(await readSession(req.cookies[COOKIE], false).catch(() => u))) reply.raw.end(); }, 60_000); req.raw.on('close', () => { ears.delete(f); clearInterval(ping); clearInterval(recheck); });
   });
-  if (existsSync(DIST)) await app.register(statics, { root: DIST, wildcard: true, setHeaders: (r, p) => { r.header('cache-control', /assets/.test(p) ? 'public, max-age=31536000, immutable' : /\/img\//.test(p) ? 'public, max-age=86400' : 'no-cache'); } });
+  // A .bin is already gzipped (Mkenya's 3D files). Naming it so keeps the compressor from touching it.
+  if (existsSync(DIST)) await app.register(statics, { root: DIST, wildcard: true, setHeaders: (r, p) => { r.header('cache-control', /assets/.test(p) ? 'public, max-age=31536000, immutable' : /\/(img|mkenya)\//.test(p) ? 'public, max-age=86400' : 'no-cache'); if (p.endsWith('.bin')) r.header('content-type', 'application/gzip'); } });
   app.setNotFoundHandler((req, reply) => { if (req.url.startsWith('/api/') || req.method !== 'GET' || !existsSync(DIST)) return reply.code(404).send({ code: 'NOT_FOUND', message: 'We could not find that.', action: 'Go back and try again.' }); return reply.header('cache-control', 'no-cache').sendFile('index.html'); });
   app.setErrorHandler((e: any, _q, reply) => reply.code(e.statusCode && e.statusCode < 500 ? e.statusCode : 500).send({ code: 'INVALID', message: 'That request could not be read.', action: 'Refresh the page and try again.' }));
   return app;
