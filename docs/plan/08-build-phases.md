@@ -106,5 +106,11 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** the figures equal the workbook's own totals; no cost reaches another role; the pressure test passes with nothing lost or doubled.
 
+## Phase 20 · One size system
+- [x] Sizes, margins, buttons, menu and tables from KBBF's reference videos, set in one place, colours unchanged. `docs/plan/06-design-system.md`
+- [x] Every page of every role checked at phone and laptop size. `e2e/pages.spec.ts`
+
+**Done when** every page passes the size, contrast and overflow checks at 390 and 1440, and buttons, tabs, inputs and menu rows are at least 44 high for a finger.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

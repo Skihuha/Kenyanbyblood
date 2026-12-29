@@ -45,25 +45,25 @@ One or two words of a headline are coloured, as the site does: "**Save Lives**" 
 ## Buttons
 | Variant | Look | Used for |
 |---|---|---|
-| Primary | Red pill, white 600, height 48, padding 32, arrow slides 4 px on hover | The one main action |
-| Positive | Green pill, 2 px white edge on black | Header action, "Clear to donate" |
-| Light | White pill, black or red text | On red or photos |
-| Glass | Black 60%, 2 px white edge | Second action on photos |
-| Outline | White, 1 px red, green or black, radius 6 | "View all" |
-| Gradient | Green to red, radius 8, full width, 60 high | Final submit in public forms |
+| Primary | Red, white 600 | The one main action |
+| Positive | Green, white 600 | Header action, "Clear to donate" |
+| Light | White, black or red text | On red or photos |
+| Glass | Black 60%, 1 px white edge | Second action on photos |
+| Outline | White, 1 px grey edge, red, green or black text | "View all" |
+| Form end | Red, full width | Final submit in public forms |
 | Quiet | Text only | Cancel, back |
 
-The Gradient uses `#006600` → `#DC241F`; the site's brighter green fails contrast under white text.
+All buttons share one shape. Heights and padding are in the size system below.
 
-Every button has: default, hover, focus ring (2 px, offset 2), pressed (scale .98), loading (spinner, same width, cannot be pressed twice), disabled **with a visible reason**, success. Touch size is at least 48 × 48, and 56 in nurse screens.
+Every button has: default, hover, focus ring (2 px, offset 2), loading (spinner, same width, cannot be pressed twice), disabled **with a visible reason**, success. Touch size is at least 44, 48 for main buttons, and 56 for the main nurse actions.
 
 ## Sections and cards from the site
 | Pattern | Reused for |
 |---|---|
 | Hero with glass panel, three facts, tall rounded photo, "Proudly Kenyan" tag | Home, donor dashboard |
 | Diagonal-cut photo with pill, headline, facts, button | Registration, event detail |
-| Three action cards with 6 px left edge (red, green, black) and round arrow | Home, donor quick actions |
-| Number card with round icon and 3 px bottom edge | Home impact, every dashboard |
+| Three action cards with a coloured icon and a chevron | Home, donor quick actions |
+| Figure: icon and name, number, one line of meaning. A row of figures shares one frame | Home impact, every dashboard |
 | Red donut "5K+" | Targets and completion |
 | Zig-zag steps with photos (register, screen, donate, recover) | Home, "what to expect" |
 | Photo card with dark veil and white title | Events, gallery |
@@ -71,9 +71,27 @@ Every button has: default, hover, focus ring (2 px, offset 2), pressed (scale .9
 | Red section with drop pattern and glass cards | Closing call to action |
 | Dismissible red alert strip | Urgent blood need, set by admin |
 | Selectable option tiles | Questionnaire, slot, role |
-| Card with left accent | Alerts, contacts |
+| Tinted card with an icon | Alerts, contacts |
 
-Radius: 6 inputs, 8 tiles, 12 cards, 16 large cards, pill for buttons. Shadow: soft at rest, lifts 4 px on hover. Width: 1280. Section space: 96 desktop, 56 phone. Icons: Lucide, line style.
+Radius: see the size system below. Nothing moves when pointed at; the border darkens. Width: 1280. Section space: 96 desktop, 56 phone. Icons: Lucide, line style.
+
+## Size system (KBBF's request, 29 December 2026)
+KBBF sent two reference videos and asked for their sizes, margins and alignment, with our own colours. These sizes are set once, in `apps/web/src/styles.css` (`.desk`) and `ui.tsx`, and pages do not choose their own.
+
+| Part (staff, computer with a mouse) | Size |
+|---|---|
+| Top bar | 52, with logo / workspace / page |
+| Left menu | 232 wide. Rows 28, radius 6, icon 16, gap 8, 2 between rows, 16 before a group. The open page has a light grey fill. Set-up and Audit at the bottom |
+| Page edges and gutters | 20 |
+| Page head | Title 20, one line under it, buttons on the right, a thin line below |
+| Statistics pages | Panels meet along 1 px lines. The side column is 380 |
+| Buttons and pickers | 28 high, padding 10, radius 6, icon 16. Input 32 |
+| Table | Head 32, rows 40 |
+| Label (status) | 20 high, radius 4, dot 6 or icon 12 |
+| Text | 13 body, 12 small, 14 section title, 22 figures. Red Hat Text for staff, Red Hat Display for donors and the public |
+| Cards | Radius 8, 1 px line, no shadow. Only menus and dialogs have a shadow |
+
+**A finger always gets large sizes.** The compact sizes apply only when the screen is wide and there is a mouse. On a phone or tablet, buttons, tabs, inputs and menu rows are at least 44 high.
 
 ## Big visuals to build
 1. **Living blood map.** Kenya's 47 counties. Stock as rising fill, drives as pulsing red dots, moving lines for consignments. Admin, KNBTS, PS.
