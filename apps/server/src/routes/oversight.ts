@@ -40,8 +40,15 @@ route({ method: 'GET', url: '/oversight/record', perm: 'oversight.view', door: '
 const TEST: Record<string, string> = { HIV: 'HIV Ag/Ab', HEP_B: 'Hepatitis B', HEP_C: 'Hepatitis C', SYPHILIS: 'Syphilis', BLOOD_GROUP: 'Blood group', CROSSMATCH: 'Crossmatch' };
 const year = (tx: Tx) => statistics(tx, addDays(nairobiDate(), -364), nairobiDate(), null);
 const SEX: Record<string, string> = { M: 'Men', F: 'Women', O: 'Other' }, few = (n: number | null) => n ?? 'under 5';
-function sections(d: Awaited<ReturnType<typeof national>>, s: Row) {
+/** KBBF's own record of drives, for the reports. Never a cost: the same file goes to the ministry. */
+const record = async (tx: Tx) => (await tx`select knbts_api.drive_record(${!env.testSystem}) r`)[0]!.r.drives as Row[];
+function sections(d: Awaited<ReturnType<typeof national>>, s: Row, r: Row[]) {
+  const total = (key: (x: Row) => string) => { const m = new Map<string, [number, number]>(); for (const x of r) { const [n, u] = m.get(key(x)) ?? [0, 0]; m.set(key(x), [n + 1, u + x.units]); } return m; }, years = [...total((x) => x.date.slice(0, 4))].sort(), places = [...total((x) => x.county)].sort((a, b) => b[1][1] - a[1][1]);
   return [
+    ...(r.length ? [
+      { name: 'KBBF drives, year by year', head: ['Year', 'Drives', 'Units'], rows: [...years.map(([k, [n, u]]) => [k, n, u]), ['All', r.length, r.reduce((a, x) => a + x.units, 0)]] },
+      { name: 'KBBF drives, by county', head: ['County', 'Drives', 'Units'], rows: places.map(([k, [n, u]]) => [k, n, u]) },
+      { name: 'KBBF drives, every one', head: ['Date', 'Drive', 'Venue', 'County', 'Units'], rows: [...r].reverse().map((x) => [x.date, x.name, x.venue ?? '-', x.county, x.units]) }] : []),
     { name: 'Blood in stock', head: ['Blood type', 'Units', 'Expiring in 3 days', 'Days left (planning rate)'], rows: d.types.map((t) => [t.blood_type, t.units, t.expiring, t.days_left ?? 'no rate set']) },
     { name: 'Where the blood is', head: ['Stage', 'Units'], rows: d.stages.map((s) => [BAG_LABEL[s.status as BagStatus], s.n]) },
     { name: 'By month', head: ['Month', 'Drives', 'Donors', 'Units', 'Litres'], rows: d.monthly.map((m) => [String(m.month).slice(0, 7), m.drives, m.donors, m.bags, Math.round(m.volume_ml / 100) / 10]) },
@@ -54,9 +61,9 @@ function sections(d: Awaited<ReturnType<typeof national>>, s: Row) {
     { name: 'Corrections made by administrators', head: ['Month', 'Record', 'Number'], rows: d.overrides.map((o) => [String(o.month).slice(0, 7), o.entity_type.replace(/_/g, ' '), o.n]) },
   ];
 }
-route({ method: 'GET', url: '/oversight/report.pdf', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, reply }) => { const d = await national(tx); return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="KBBF-report-${nairobiDate()}.pdf"`).send(await reportPdf('National blood report', `As of ${niceDate(nairobiDate())}. Prepared for ${d.national_service} and the Ministry of Health.`, sections(d, await year(tx)))); } });
+route({ method: 'GET', url: '/oversight/report.pdf', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, reply }) => { const d = await national(tx); return reply.header('content-type', 'application/pdf').header('content-disposition', `attachment; filename="KBBF-report-${nairobiDate()}.pdf"`).send(await reportPdf('National blood report', `As of ${niceDate(nairobiDate())}. Prepared for ${d.national_service} and the Ministry of Health.`, sections(d, await year(tx), await record(tx)))); } });
 route({ method: 'GET', url: '/oversight/report.xlsx', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, reply }) => {
-  const sec = sections(await national(tx), await year(tx)); const sheets = sec.map((s) => ({ sheet: s.name.replace(/[\\/?*[\]:]/g, '').slice(0, 31), data: [s.head.map((value) => ({ value, fontWeight: 'bold' as const })), ...s.rows.map((r: (string | number)[]) => r.map((value) => ({ value })))] }));
+  const sec = sections(await national(tx), await year(tx), await record(tx)); const sheets = sec.map((s) => ({ sheet: s.name.replace(/[\\/?*[\]:]/g, '').slice(0, 31), data: [s.head.map((value) => ({ value, fontWeight: 'bold' as const })), ...s.rows.map((r: (string | number)[]) => r.map((value) => ({ value })))] }));
   const buf = await (writeXlsx as any)(sheets).toBuffer(); return reply.header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').header('content-disposition', `attachment; filename="KBBF-report-${nairobiDate()}.xlsx"`).send(buf);
 } });
 

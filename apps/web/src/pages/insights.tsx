@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, Award, Building2, CalendarRange, Coins, Droplets, HeartHandshake, MapPin, Repeat, RotateCcw, TrendingDown, TrendingUp, X } from 'lucide-react';
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link } from 'react-router-dom';
@@ -7,11 +6,11 @@ import { CountUp, Lines } from '../charts';
 import { type Drive, type Filter, type Grain, type Group, SIZES, average, groups, keep, monthsShort, perUnit, periods, sizeOf, units, weekday } from '../lib/drives';
 import { day, num } from '../lib/format';
 import { useUser } from '../me';
+import { type Rec, useRecord } from '../record';
 import { Blocks, Board, type Cell, type Col, Combo, Dots, Figures, Key, Layers, Meter, MiniBars, Panel, Pick, Seg, Spark, Squares, TickGauge, Tile, TipRows } from '../motion';
 import { Btn, Empty, Head, type Icon, LinkBtn, Load, Table, cx } from '../ui';
 import { AsTable, KenyaMap } from '../visuals';
 
-interface Rec { money: boolean; live: boolean; practice: boolean; model: { fixed: number; per_unit: number } | null; drives: Drive[] }
 /** Each kind of host keeps its colour on every page. The four were checked together for people who see red and green alike. */
 const HUE: Record<string, string> = { Campus: '#DC241F', Community: '#2A78D6', Corporate: '#F08A00', Government: '#006600', 'Not recorded': '#9CA3AF' }, KIND = Object.keys(HUE), ABOUT: Record<string, string> = { Campus: 'Universities, colleges and schools', Community: 'Churches, youth groups and events', Corporate: 'Offices and companies', Government: 'Public hospitals and offices', 'Not recorded': 'No kind of host was written down' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], n1 = (n: number, one: string, many = one + 's') => `${num(n)} ${n === 1 ? one : many}`, kes = (n: number) => `KES ${num(n)}`, short = (k: string) => k.replace(' to ', '-').replace(' or more', '+').replace('Under ', '<'), share = (n: number, all: number) => (all ? Math.round((n / all) * 100) : 0);
@@ -25,7 +24,7 @@ export function Strip({ at }: { at: string }) { const nav = useRef<HTMLElement>(
 
 /** Title, filters, and every state a page can be in. The page itself only draws. */
 function Page({ at, title, sub, skip, children }: { at: string; title: string; sub: string; skip?: (keyof Filter)[]; children: (l: Drive[], r: Rec, all: Drive[]) => ReactNode }) {
-  const q = useQuery<Rec>({ queryKey: ['/oversight/record'], refetchInterval: 60_000 }), f = useFilter(), admin = useUser().role === 'KBBF_ADMIN';
+  const q = useRecord(), f = useFilter(), admin = useUser().role === 'KBBF_ADMIN';
   return <><Head title={title} sub={sub} /><Strip at={at} /><Load q={q}>{(r) => { const all = r.drives; if (!all.length) return <Empty icon={Droplets} title="No drives in the record yet">{admin ? <><span>Upload KBBF's drive workbook and these pages fill at once.</span><LinkBtn to="/admin/past-drives">Add past drives</LinkBtn></> : 'KBBF has not added its past drives yet.'}</Empty>;
     const years = [...new Set(all.map((d) => d.date.slice(0, 4)))].sort(), l = keep(all, f), on = !!(f.year || f.type || f.county), kinds = groups(keep(all, f, 'type'), (d) => d.type), places = groups(keep(all, f, 'county'), (d) => d.county), t = kinds[0]?.units || 1, p = places[0]?.units || 1;
     return <><div className="z-20 mb-5 flex flex-wrap items-center gap-2 lg:sticky lg:top-[52px] lg:-mx-5 lg:-mt-5 lg:border-b lg:border-line lg:bg-white lg:px-5 lg:py-2.5">{!skip?.includes('year') && <Seg label="Year" value={f.year} onChange={(year) => setFilter({ year })} options={[{ v: '', l: 'All years' }, ...years.map((y) => ({ v: y, l: y }))]} />}{!skip?.includes('type') && <Pick label="Kind of host" icon={Building2} value={f.type} onChange={(type) => setFilter({ type })} options={[{ v: '', l: 'Every host', sub: 'All kinds together' }, ...kinds.map((g) => ({ v: g.k, l: g.k, sub: `${ABOUT[g.k]}`, share: g.units / t }))]} />}{!skip?.includes('county') && <Pick label="County" icon={MapPin} value={f.county} onChange={(county) => setFilter({ county })} options={[{ v: '', l: 'Whole country', sub: n1(places.length, 'county', 'counties') }, ...places.map((g) => ({ v: g.k, l: g.k, sub: `${n1(g.units, 'unit')}, ${n1(g.drives, 'drive')}`, share: g.units / p }))]} />}{on && <Btn v="quiet" z="sm" icon={X} onClick={() => setFilter({ year: '', type: '', county: '' })}>Clear</Btn>}<span className="ml-auto text-sm max-sm:hidden" role="status">{on ? `${num(l.length)} of ${n1(all.length, 'drive')}` : n1(all.length, 'drive')}</span></div>

@@ -112,5 +112,11 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** every page passes the size, contrast and overflow checks at 390 and 1440, and buttons, tabs, inputs and menu rows are at least 44 high for a finger.
 
+## Phase 21 · KBBF's drives on every page
+- [x] The record of past drives in the drive list, calendar and map, the Permanent Secretary's drives, centres, reports (screen, PDF, Excel) and Today, with no cost outside KBBF. `e2e/statistics.spec.ts`
+- [x] The national service sees the true number of bookings, which came back as 0. `apps/server/test/journey.api.test.ts`
+
+**Done when** every page that lists drives shows KBBF's own, and practice drives are marked.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

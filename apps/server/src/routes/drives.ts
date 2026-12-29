@@ -32,7 +32,7 @@ const tellBooked = async (tx: Tx, e: Row, change: string, key: string) => { for 
 const columns = (b: Row) => ({ event_name: b.event_name, event_kind: b.event_kind, description: b.description || null, image_path: b.image, event_date: b.event_date, start_time: b.start_time, end_time: b.end_time, venue_name: b.venue_name, venue_address: b.venue_address, county: b.county, sub_county: b.sub_county || null, venue_latitude: b.latitude ?? null, venue_longitude: b.longitude ?? null, target_bag_count: b.target_bag_count ?? null });
 
 route({ method: 'GET', url: '/drives', perm: 'drives.view', handler: async ({ tx }) => tx`
-  select e.*, c.name as centre_name, u.full_name as created_by_name, u.role as owner_role, (select count(*)::int from bms.donor_queue_entries q where q.event_id=e.event_id and q.screening_status not in ('WITHDRAWN','NO_SHOW')) as donors_booked,
+  select e.*, c.name as centre_name, u.full_name as created_by_name, u.role as owner_role, (select coalesce(sum(value::int),0)::int from jsonb_each_text(bms.drive_counts(e.event_id)) where key not in ('WITHDRAWN','NO_SHOW')) as donors_booked,
     (select count(*)::int from bms.drive_event_nurses n where n.event_id=e.event_id and removed_at is null) as team
   from bms.drive_events e join bms.centres c on c.centre_id=e.nearest_centre_id join bms.users u on u.user_id=e.created_by where e.event_date>=bms.today()-400 order by e.event_date desc limit 1000` });
 route({ method: 'GET', url: '/drives/options', perm: 'drives.view', handler: async ({ tx }) => ({ centres: await tx`select centre_id, name, centre_type, county, latitude, longitude from bms.centres where is_active order by name`, nurses: await tx`select user_id, full_name from bms.users where role='NURSE' and is_active order by full_name`, phlebotomists: await tx`select user_id, full_name from bms.users where role='PHLEBOTOMIST' and is_active order by full_name` }) });
@@ -40,7 +40,7 @@ route({ method: 'GET', url: '/drives/:id', perm: 'drives.view', handler: async (
   centre: (await tx`select centre_id, name, centre_type, county from bms.centres where centre_id=${e.nearest_centre_id}`)[0],
   team: await tx`select u.user_id, u.full_name, u.role, n.joined_at from bms.drive_event_nurses n join bms.users u on u.user_id=n.nurse_id where n.event_id=${e.event_id} and removed_at is null order by u.role, u.full_name`,
   slots: await tx`select slot_id, starts_at, ends_at, capacity, booked from bms.drive_slots where event_id=${e.event_id} and not closed order by starts_at`,
-  counts: Object.fromEntries((await tx`select case when screening_status='PENDING' and arrived_at is null then 'EXPECTED' else screening_status::text end as s, count(*)::int n from bms.donor_queue_entries where event_id=${e.event_id} group by 1`).map((r) => [r.s, r.n])),
+  counts: (await tx`select bms.drive_counts(${e.event_id}) as c`)[0]!.c,
   handovers: await tx`select h.handover_id, h.bag_count_logged, h.handover_time, h.receipt_confirmed, h.bag_count_received, h.discrepancy_flagged, c.name as destination from bms.drive_handovers h join bms.centres c on c.centre_id=h.destination_id where event_id=${e.event_id}` }; } });
 route({ method: 'POST', url: '/drives', perm: 'drives.manage', body: S.drive, handler: async (c) => {
   const { tx, body: b } = c; if (b.event_date < nairobiDate()) throw new Fail('INVALID', { fields: { event_date: 'past' } }); const cn = await centre(tx, b.centre_id);
