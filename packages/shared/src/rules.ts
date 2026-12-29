@@ -84,14 +84,41 @@ export const DEFERRAL_REASONS = [
   { key: 'other', label: 'Other', days: null, source: null },
 ] as const;
 
-export const QUESTIONS = ['recent_illness', 'medication', 'surgery', 'travel', 'infection_history', 'tattoo_piercing'] as const;
+/** The national donor form (MOH/KBTTS/BS/BDS/FRM/BDS 001, version 08, June 2025), section 2, in its own order. Question 12 names an illness on paper; no donor page may, so ours describes it (D28). */
+export const FORM_VERSION = 'BDS001-08';
+export const QUESTIONS = ['feeling_well', 'eaten_6h', 'fainted_1y', 'pregnant_breastfeeding', 'travel_14d', 'medication', 'skin_needle_3m', 'partner_3m', 'vaccination_3m', 'surgery_treatment_6m', 'transfusion_6m', 'liver_ever', 'long_term_illness'] as const;
 export type Question = (typeof QUESTIONS)[number];
 export type Answer = 'yes' | 'no' | 'in_person' | 'declined';
-export const QUESTION_STAFF: Record<Question, string> = {
-  recent_illness: 'Recent illness (past 2 weeks)', medication: 'Current medication', surgery: 'Surgery (past 6 months)',
-  travel: 'Recent travel to a high-risk area', infection_history: 'History of infectious disease', tattoo_piercing: 'Tattoo or piercing (past 6 months)',
+/** True only on the day itself, so they are asked at the drive and never when booking ahead. */
+export const TODAY_QUESTIONS: readonly Question[] = ['feeling_well', 'eaten_6h'];
+/** For these two the answer that needs a talk is "no". */
+const YES_IS_FINE = TODAY_QUESTIONS;
+export const NOTES = { vaccination_3m: 'vaccination_note', long_term_illness: 'illness_note' } as const satisfies Partial<Record<Question, string>>;
+export const LAST_DONATED = { never: 'Never', '3m': 'In the last 3 months', '6m': '3 to 6 months ago', '12m': '6 to 12 months ago', over: 'More than 12 months ago' } as const;
+export const EDUCATION = { none: 'None', primary: 'Primary', secondary: 'Secondary', tertiary: 'College or university' } as const;
+export const EMPLOYMENT = { employed: 'Employed', self: 'Self-employed', none: 'Unemployed or student' } as const;
+export interface About { last_donated?: keyof typeof LAST_DONATED; times?: number; education?: keyof typeof EDUCATION; employment?: keyof typeof EMPLOYMENT; kin_name?: string; kin_phone?: string; kin_relation?: string; kin_home?: string }
+/** Section 3 has five separate signatures. The first three are needed to give blood; research and photos are a free choice. */
+export interface Agreed { donate: true; testing: true; transfusion: true; research: boolean; photos: boolean }
+export interface VisitForm extends Partial<Record<Question, Answer>> { vaccination_note?: string; illness_note?: string; about?: About; agreed?: Agreed }
+/** Labels for staff. The last five belong to the form used before December 2026, so that older answers can still be read. */
+export const QUESTION_STAFF: Record<string, string> = {
+  feeling_well: 'Feeling well today', eaten_6h: 'Eaten in the last 6 hours', fainted_1y: 'Fainted in the last year', pregnant_breastfeeding: 'Pregnant or breastfeeding', travel_14d: 'Travel outside usual area (14 days)', medication: 'Regular medicine', skin_needle_3m: 'Tattoo, piercing or needle stick (3 months)', partner_3m: 'Partner of unknown health status (3 months)', vaccination_3m: 'Vaccination (3 months)', surgery_treatment_6m: 'Surgery or medical treatment (6 months)', transfusion_6m: 'Received blood (6 months)', liver_ever: 'Yellow eyes or liver illness, ever', long_term_illness: 'Other long-term illness', last_donated: 'Last gave blood',
+  recent_illness: 'Recent illness (past 2 weeks)', surgery: 'Surgery (past 6 months)', travel: 'Recent travel to a high-risk area', infection_history: 'History of infectious disease', tattoo_piercing: 'Tattoo or piercing (past 6 months)',
 };
-export const questionnaireFlags = (a: Partial<Record<Question, Answer>>) => QUESTIONS.filter((q) => a[q] && a[q] !== 'no');
+export const QUESTIONS_BEFORE = ['recent_illness', 'medication', 'surgery', 'travel', 'infection_history', 'tattoo_piercing'];
+/** Question 4 is for women. It is also asked when sex is recorded as other. */
+export const asked = (sex: Sex | undefined, later = false) => QUESTIONS.filter((q) => (q !== 'pregnant_breastfeeding' || sex !== 'M') && (!later || !TODAY_QUESTIONS.includes(q)));
+export const questionsLeft = (a: VisitForm, sex: Sex | undefined, later = false) => asked(sex, later).filter((q) => !a[q]);
+/** What is still missing from the form. Empty means that it is complete. */
+export const formLeft = (a: VisitForm, sex: Sex | undefined, later = false): string[] => [...questionsLeft(a, sex, later), ...(a.about?.last_donated ? [] : ['last_donated']), ...(a.agreed ? [] : ['agreed'])];
+/** What the nurse talks through. Nothing here defers anyone: the nurse decides. */
+export const questionnaireFlags = (a: VisitForm, sex?: Sex): string[] => { const l = a.about?.last_donated; return [...QUESTIONS.filter((q) => a[q] && a[q] !== (YES_IS_FINE.includes(q) ? 'yes' : 'no')), ...(l === '3m' || (l === '6m' && sex !== 'M') ? ['last_donated'] : [])]; };
+/** One line for each answer on a form, new or old, in words for staff. */
+export function formLines(a: Record<string, any>): { key: string; label: string; answer: string; talk: boolean }[] {
+  const W: Record<string, string> = { yes: 'Yes', no: 'No', in_person: 'Prefers to say in person', declined: 'Declined to answer' }, flags = questionnaireFlags(a), l = a.about?.last_donated as keyof typeof LAST_DONATED | undefined;
+  const keys = [...new Set([...QUESTIONS, ...QUESTIONS_BEFORE])].filter((k) => a[k]); return [...keys.map((key) => { const note = a[(NOTES as Record<string, string>)[key] ?? '']; return { key, label: QUESTION_STAFF[key]!, answer: (W[a[key]] ?? '-') + (note ? `: ${note}` : ''), talk: (QUESTIONS as readonly string[]).includes(key) ? flags.includes(key) : a[key] !== 'no' }; }), ...(l ? [{ key: 'last_donated', label: QUESTION_STAFF.last_donated!, answer: LAST_DONATED[l], talk: flags.includes('last_donated') }] : [])];
+}
 
 export type TempBand = 'ok' | 'warn' | 'refuse';
 export const temperatureBand = (t: number): TempBand => (t < 0 || t > 10 ? 'refuse' : t < 2 || t > 6 ? 'warn' : 'ok');

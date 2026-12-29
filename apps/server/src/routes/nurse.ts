@@ -1,4 +1,4 @@
-import { type Clinical, S, ageOn, clearanceBlocks, nairobiDate, restBlock, questionnaireFlags } from '@kbbf/shared';
+import { type Clinical, S, ageOn, clearanceBlocks, nairobiDate, restBlock, FORM_VERSION, type VisitForm, formLeft, questionnaireFlags } from '@kbbf/shared';
 import { type C, Fail, route } from '../http.js';
 import { type Row, type Tx, annotate, elevated, publish, settings } from '../db.js';
 import { encrypt, idHash } from '../crypto.js';
@@ -25,6 +25,8 @@ route({ method: 'GET', url: '/nurse/events', perm: 'nurse.view', handler: async 
   from bms.drive_events e where (${user.role}='KBBF_ADMIN' or bms.is_my_event(e.event_id)) and (e.status='ACTIVE' or (e.status='COMPLETE' and (e.event_date>=bms.today()-14
     or exists(select 1 from bms.blood_bags b where b.event_id=e.event_id and b.status='COLLECTED')))) order by (e.event_date=bms.today()) desc, (e.status='ACTIVE') desc, e.event_date limit 40` });
 
+/** The donor's own words, written down by the nurse who asked. */
+const signed = (f: VisitForm, by: string) => ({ ...f, signed: { at: new Date().toISOString(), by } }) as VisitForm;
 /** Everything one drive needs, also the offline pack: names, references and flags. No ID number, phone or email. */
 route({ method: 'GET', url: '/nurse/events/:id/state', perm: 'nurse.view', handler: async (c) => {
   const e = await drive(c), { tx } = c, s = await settings(tx), collector = c.user.role === 'PHLEBOTOMIST';
@@ -65,14 +67,15 @@ route({ method: 'POST', url: '/nurse/events/:id/check-ins', perm: 'nurse.checkin
   if (!donor) throw new Fail('DONOR_UNKNOWN'); return join(c, donor, body.queue_entry_id, 'WALK_IN');
 } });
 route({ method: 'POST', url: '/nurse/events/:id/walk-ins', perm: 'nurse.walkin', body: S.walkIn, handler: async (c) => {
-  open(await drive(c)); const { tx, body: b, user } = c; if (ageOn(b.date_of_birth) < 16) throw new Fail('UNDER_16');
+  open(await drive(c)); const { tx, body: b, user } = c; if (ageOn(b.date_of_birth) < 16) throw new Fail('UNDER_16'); if (formLeft(b.answers, b.sex).length) throw new Fail('ANSWERS_NEEDED');
+  const form = signed(b.answers, user.user_id), flags = questionnaireFlags(form, b.sex);
   const hash = idHash(b.id_type, b.id_number), known = (await tx`select bms.find_donor(null,${hash}) as id`)[0]!.id;
   if (known) return join(c, known, b.queue_entry_id, 'WALK_IN');
   const now = new Date().toISOString();
   await tx`insert into bms.donors(donor_id,id_type,national_id_hash,national_id_enc,first_name,last_name,date_of_birth,sex,phone_number,county,sub_county,language,questionnaire_json,questionnaire_flags,consents)
     values (${b.donor_id},${b.id_type},${hash},${encrypt(b.id_number)},${b.first_name},${b.last_name},${b.date_of_birth},${b.sex},${b.phone},${b.county},${b.sub_county ?? null},${b.language},
-      ${tx.json({ questionnaire_version: 1, completed: true, answers: b.answers, at: now, by: user.user_id })},${questionnaireFlags(b.answers)},${tx.json({ version: 1, at: now, processing: true, abroad: true, messages: false, spoken_to: user.user_id })})`;
-  const r = await join(c, b.donor_id, b.queue_entry_id, 'WALK_IN'); await tx`update bms.donor_queue_entries set answers=${tx.json(b.answers)}, answer_flags=${questionnaireFlags(b.answers)}, answers_at=now() where queue_entry_id=${r.queue_entry_id}`;
+      ${tx.json({ form: FORM_VERSION, questionnaire_version: 1, completed: true, answers: form as any, at: now, by: user.user_id })},${flags},${tx.json({ version: 1, at: now, processing: true, abroad: true, messages: false, spoken_to: user.user_id })})`;
+  const r = await join(c, b.donor_id, b.queue_entry_id, 'WALK_IN'); await tx`update bms.donor_queue_entries set answers=${tx.json(form as any)}, answer_flags=${flags}, answers_at=now() where queue_entry_id=${r.queue_entry_id}`;
   const ref = await elevated(tx, async () => (await tx`select donor_ref from bms.donors where donor_id=${b.donor_id}`)[0]!.donor_ref as string);
   await tellDonor(tx, b.donor_id, 'donor.registered', 'reg:' + b.donor_id, { donor_ref: ref, link: link('/register') }, '/me/card'); return { ...r, donor_ref: ref };
 } });
@@ -95,9 +98,10 @@ route({ method: 'POST', url: '/nurse/events/:id/queue/:q/not-here', perm: 'nurse
   await c.tx`update bms.donor_queue_entries set arrived_at=null, queue_number=null, self_arrived=false where queue_entry_id=${q.queue_entry_id}`; await ping(c);
 } });
 route({ method: 'POST', url: '/nurse/events/:id/queue/:q/answers', perm: 'nurse.screen', body: S.answers, handler: async (c) => {
-  open(await drive(c)); const q = await entry(c), { tx, user, body } = c, [d] = await tx`select questionnaire_json j from bms.staff_donor_card where donor_id=${q.donor_id}`;
-  await tx`select bms.staff_questionnaire(${q.donor_id},${tx.json({ questionnaire_version: Number(d!.j.questionnaire_version ?? 0) + 1, completed: true, answers: body.answers, at: new Date().toISOString(), by: user.user_id })},${questionnaireFlags(body.answers)})`;
-  await tx`update bms.donor_queue_entries set answers=${tx.json(body.answers)}, answer_flags=${questionnaireFlags(body.answers)}, answers_at=now() where queue_entry_id=${q.queue_entry_id}`; await ping(c);
+  open(await drive(c)); const q = await entry(c), { tx, user, body } = c, [d] = await tx`select questionnaire_json j, sex from bms.staff_donor_card where donor_id=${q.donor_id}`;
+  if (formLeft(body.answers, d!.sex).length) throw new Fail('ANSWERS_NEEDED'); const form = signed(body.answers, user.user_id), flags = questionnaireFlags(form, d!.sex);
+  await tx`select bms.staff_questionnaire(${q.donor_id},${tx.json({ form: FORM_VERSION, questionnaire_version: Number(d!.j.questionnaire_version ?? 0) + 1, completed: true, answers: form as any, at: new Date().toISOString(), by: user.user_id })},${flags})`;
+  await tx`update bms.donor_queue_entries set answers=${tx.json(form as any)}, answer_flags=${flags}, answers_at=now() where queue_entry_id=${q.queue_entry_id}`; await ping(c);
 } });
 route({ method: 'POST', url: '/nurse/events/:id/queue/:q/outcome', perm: 'nurse.screen', body: S.outcome, handler: async (c) => {
   const e = await drive(c); open(e); const q = await entry(c), { tx, user, body: b } = c;

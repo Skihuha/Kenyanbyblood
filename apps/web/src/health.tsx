@@ -1,11 +1,39 @@
-import { type Answer, QUESTIONS, type Question } from '@kbbf/shared';
-import { Tiles } from './ui';
+import { Fragment } from 'react';
+import { type About, type Answer, EDUCATION, EMPLOYMENT, LAST_DONATED, type Question, type Sex, TODAY_QUESTIONS, type VisitForm, asked } from '@kbbf/shared';
+import { Input, Select, Tick, cx } from './ui';
+import { Part } from './forms';
 import { t } from './lib/i18n';
-export type Answers = Partial<Record<Question, Answer>>;
-export const ASK: Record<Question, [title: string, text: string]> = {
-  recent_illness: ['Recent illness', 'Have you been unwell in the past 2 weeks, for example a fever, cough or stomach upset?'], medication: ['Medicine', 'Are you taking any medicine at the moment?'], surgery: ['Operations', 'Have you had an operation in the past 6 months?'],
-  travel: ['Travel', 'Have you recently travelled to an area where illness from mosquito bites is common?'], infection_history: ['Past infections', 'Have you ever been told that you have an infection that can pass through blood?'], tattoo_piercing: ['Tattoo or piercing', 'Have you had a tattoo or a piercing in the past 6 months?'],
+export type Answers = VisitForm;
+/** Section 2 of the national donor form, in its words where our rules allow them. Question 12 describes the illness instead of naming it (D28). */
+const ASK: Record<Question, [text: string, help?: string]> = {
+  feeling_well: ['Are you feeling well and in good health today?'], eaten_6h: ['Have you eaten in the last 6 hours?'], fainted_1y: ['Have you fainted in the last one year?'], pregnant_breastfeeding: ['Are you pregnant or breastfeeding?'],
+  travel_14d: ['In the last 14 days, have you travelled outside the area where you usually live?'], medication: ['Are you taking any medicine regularly?', 'For example antibiotics, or painkillers such as aspirin.'],
+  skin_needle_3m: ['In the last 3 months, have you had a tattoo, a piercing or an accidental needle stick?', 'Ear piercing counts too.'], partner_3m: ['In the last 3 months, have you had sexual activity with a person whose health status you do not know?'],
+  vaccination_3m: ['In the last 3 months, have you had a vaccination?'], surgery_treatment_6m: ['In the last 6 months, have you had surgery or medical treatment?'], transfusion_6m: ['In the last 6 months, have you received blood or blood products?'],
+  liver_ever: ['Have you ever had yellow eyes or an illness of the liver?'], long_term_illness: ['Do you have any other long-term illness?'],
 };
-/** Six topics. A donor may always choose to talk in person instead; a nurse may record that a donor declined. */
-export function HealthForm({ value, onChange, staff }: { value: Answers; onChange: (a: Answers) => void; staff?: boolean }) { return <div className="grid gap-4">{QUESTIONS.map((q, i) => <div key={q} className="rounded-xl border border-line bg-white p-4 sm:p-5"><p className="text-sm font-semibold text-red-dark">{i + 1}. {t(ASK[q][0])}</p><p className="mb-3 text-lg font-semibold text-ink">{t(ASK[q][1])}</p><Tiles hideLabel label={ASK[q][1]} value={value[q] ?? null} onChange={(v) => onChange({ ...value, [q]: v })} cols="grid-cols-2 sm:grid-cols-3" options={[{ v: 'no' as Answer, l: 'No' }, { v: 'yes' as Answer, l: 'Yes' }, staff ? { v: 'declined' as Answer, l: 'Declined to answer' } : { v: 'in_person' as Answer, l: 'I prefer to say in person' }]} /></div>)}</div>; }
-export const allAnswered = (a: Answers) => QUESTIONS.every((q) => a[q]);
+const NOTE = { vaccination_3m: ['vaccination_note', 'Which vaccination?'], long_term_illness: ['illness_note', 'Which illness?'] } as Partial<Record<Question, ['vaccination_note' | 'illness_note', string]>>;
+const GROUPS: [string, readonly Question[]][] = [['Today', TODAY_QUESTIONS], ['About you', ['fainted_1y', 'pregnant_breastfeeding']], ['Recently', ['travel_14d', 'medication', 'skin_needle_3m', 'partner_3m', 'vaccination_3m', 'surgery_treatment_6m', 'transfusion_6m']], ['At any time', ['liver_ever', 'long_term_illness']]];
+/** A donor may always choose to talk in person instead; a nurse may record that a donor declined. */
+export function HealthForm({ value, onChange, staff, sex, only }: { value: Answers; onChange: (a: Answers) => void; staff?: boolean; sex?: Sex; only?: readonly Question[] }) {
+  const list = (only ?? asked(sex)) as readonly Question[], opts: [Answer, string][] = [['yes', 'Yes'], ['no', 'No'], staff ? ['declined', 'Declined'] : ['in_person', 'Say in person']];
+  return <div>{GROUPS.map(([g, qs]) => { const mine = qs.filter((q) => list.includes(q)); return mine.length ? <Fragment key={g}>{!only && <h3 className="mt-6 mb-1 text-md font-semibold text-red-dark first:mt-0">{t(g)}</h3>}<ol start={list.indexOf(mine[0]!) + 1}>{mine.map((q) => { const n = NOTE[q]; return <li key={q} className="border-b border-line py-4 last:border-b-0"><fieldset className="grid gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"><legend className="contents"><span className="flex gap-3 text-base font-medium text-ink"><span className="num w-5 shrink-0 text-muted" aria-hidden>{list.indexOf(q) + 1}</span><span>{t(ASK[q][0])}{ASK[q][1] && <span className="block text-sm font-normal text-body">{t(ASK[q][1])}</span>}</span></span></legend>
+    <div className="flex overflow-hidden rounded-md border border-gray-400 max-sm:ml-8">{opts.map(([v, l]) => <label key={v} className={cx('relative flex min-h-11 flex-1 cursor-pointer items-center justify-center border-r border-gray-300 px-3.5 text-center text-md leading-tight font-semibold text-ink last:border-r-0 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 desk:min-h-8', value[q] === v ? 'bg-ink text-white' : 'bg-white hover:bg-gray-100', v !== 'yes' && v !== 'no' ? 'sm:min-w-32 sm:whitespace-nowrap' : 'sm:min-w-14')}><input type="radio" name={q} className="sr-only" checked={value[q] === v} onChange={() => onChange({ ...value, [q]: v })} />{t(l)}</label>)}</div></fieldset>
+    {n && value[q] === 'yes' && <Input className="mt-3 ml-8 max-w-md" label={n[1]} hint={staff ? undefined : 'If you are not sure, tell the nurse.'} maxLength={200} value={value[n[0]] ?? ''} onValue={(x) => onChange({ ...value, [n[0]]: x })} />}</li>; })}</ol></Fragment> : null; })}</div>;
+}
+const list = (o: Record<string, string>) => Object.entries(o).map(([v, l]) => ({ v, l }));
+/** The parts of section 1 that sign-up does not ask for. Only the first is needed. */
+export function AboutForm({ value, onChange }: { value: Answers; onChange: (a: Answers) => void }) {
+  const a = value.about ?? {}, set = (p: About) => onChange({ ...value, about: { ...a, ...p } }), pick = (k: 'education' | 'employment') => ({ value: a[k] ?? '', onValue: (v: string) => set({ [k]: v || undefined }) }), k = (x: 'kin_name' | 'kin_phone' | 'kin_relation' | 'kin_home') => ({ value: a[x] ?? '', maxLength: 100, autoComplete: 'off', onValue: (v: string) => set({ [x]: v }) });
+  return <><Part title="Giving blood before"><Select label="When did you last give blood?" empty="Choose" options={list(LAST_DONATED)} value={a.last_donated ?? ''} onValue={(v) => set({ last_donated: (v || undefined) as About['last_donated'], ...(v === 'never' && { times: 0 }) })} />{a.last_donated && a.last_donated !== 'never' && <Input label="How many times have you given? (optional)" inputMode="numeric" value={a.times?.toString() ?? ''} onValue={(v) => { const n = Number(v.replace(/\D/g, '').slice(0, 3)); set({ times: v ? Math.min(n, 500) : undefined }); }} />}</Part>
+    <Part title="Work and school" sub="Optional"><Select label="Level of education" empty="Choose" options={list(EDUCATION)} {...pick('education')} /><Select label="Employment" empty="Choose" options={list(EMPLOYMENT)} {...pick('employment')} /></Part>
+    <Part title="Next of kin" sub="Optional. Someone we can call if you need help on the day."><Input label="Full name" {...k('kin_name')} /><Input label="Their phone number" type="tel" {...k('kin_phone')} /><Input label="Relationship" {...k('kin_relation')} /><Input label="Where they live" {...k('kin_home')} /></Part></>;
+}
+type Yes = { donate: boolean; testing: boolean; transfusion: boolean; research: boolean; photos: boolean };
+/** Section 3: five separate signatures. The first three are needed to give blood. */
+export function AgreeForm({ value, onChange, staff }: { value: Partial<Yes>; onChange: (a: Partial<Yes>) => void; staff?: boolean }) {
+  const T = ([k, text]: [keyof Yes, string]) => <Tick key={k} checked={!!value[k]} onChange={(v) => onChange({ ...value, [k]: v })}>{text}</Tick>;
+  return <><Part one title={staff ? 'The donor agreed to' : 'Your agreement'} sub={staff ? 'Read each line aloud. The first three are needed.' : 'All three are needed to give blood.'}>{([['donate', 'My answers are true, and I agree to give blood.'], ['testing', 'My blood will be tested for infections that can pass through blood. The blood service may contact me in private about the results, and I may ask for them.'], ['transfusion', 'If my blood is safe, it may be given to a patient.']] as [keyof Yes, string][]).map(T)}</Part>
+    <Part one title={staff ? 'Free to say no' : 'Your choice'} sub={staff ? undefined : 'You can give blood without these.'}>{([['research', 'My blood and information may be used for research, without my name.'], ['photos', 'Photos and videos of me at the drive may be used to encourage others. I will not be paid for this.']] as [keyof Yes, string][]).map(T)}</Part></>;
+}
+export const agreedOf = (a: Partial<Yes>): Answers['agreed'] => (a.donate && a.testing && a.transfusion ? { donate: true, testing: true, transfusion: true, research: !!a.research, photos: !!a.photos } : undefined);

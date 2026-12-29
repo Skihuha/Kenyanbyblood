@@ -118,5 +118,12 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** every page that lists drives shows KBBF's own, and practice drives are marked.
 
+## Phase 22 · Front door, forms and the national health form
+- [x] A front page of the system's own, different from the website, with drives, calendar, sign-up, sign-in and staff entry (D28). `e2e/pages.spec.ts`
+- [x] One layout for every donor and sign-in form: titled parts, thin lines, back on the left and the next step on the right. `apps/web/src/forms.tsx`
+- [x] The national donor form, its agreements, and the questions about today asked on the day (D29). `packages/shared/src/rules.unit.test.ts`, `apps/server/test/mobilisation.api.test.ts`, `e2e/journey.spec.ts`
+
+**Done when** a donor can go from the front page to the queue at 390 and 1440 in English and Swahili; an incomplete or unsigned form is refused by the server; no donor page names an illness.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.
