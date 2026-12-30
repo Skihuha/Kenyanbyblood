@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { type AnimationAction, AnimationMixer, CanvasTexture, type Group, LoopOnce, LoopRepeat, type Mesh, type PerspectiveCamera, SkinnedMesh } from 'three';
+import { type AnimationAction, AnimationMixer, CanvasTexture, type Group, LoopOnce, LoopRepeat, MathUtils, Matrix4, type Mesh, type Object3D, type PerspectiveCamera, Quaternion, SkinnedMesh, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { type Loaded, loadMkenya } from './load';
 import { type SceneProps, VIEWS } from './types';
@@ -8,10 +8,10 @@ import { type SceneProps, VIEWS } from './types';
 const FADE = 0.35;
 function Character({ model, animation, loop, face, still, onEnd, ...p }: SceneProps & { model: Loaded }) {
   const invalidate = useThree((s) => s.invalidate), added = useRef<Record<string, number>>({}), raw = useRef(new Map<Mesh, number[]>());
-  const { root, mixer, faces } = useMemo(() => {
-    const root = clone(model.scene) as Group, faces: Mesh[] = [];
-    root.traverse((o) => { if (o instanceof SkinnedMesh) { o.frustumCulled = false; if (o.morphTargetInfluences) { o.morphTargetInfluences = [...o.morphTargetInfluences]; faces.push(o); } } });
-    return { root, mixer: new AnimationMixer(root), faces };
+  const { root, mixer, faces, eyes } = useMemo(() => {
+    const root = clone(model.scene) as Group, faces: Mesh[] = []; let eyes: Eyes | null = null;
+    root.traverse((o) => { if (o instanceof SkinnedMesh) { o.frustumCulled = false; eyes ??= findEyes(o); if (o.morphTargetInfluences) { o.morphTargetInfluences = [...o.morphTargetInfluences]; faces.push(o); } } });
+    return { root, mixer: new AnimationMixer(root), faces, eyes: eyes as Eyes | null };
   }, [model]);
   const now = useRef<AnimationAction | null>(null), end = useRef(onEnd); end.current = onEnd;
   useEffect(() => {
@@ -23,7 +23,8 @@ function Character({ model, animation, loop, face, still, onEnd, ...p }: ScenePr
   }, [animation, loop, mixer, model, still, invalidate]);
   useEffect(() => { invalidate(); }, [face, invalidate]);
   useEffect(() => () => { mixer.stopAllAction(); mixer.uncacheRoot(root); }, [mixer, root]);
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
+    eyes?.eyes.forEach((e, i) => e.quaternion.copy(eyes.own[i]!));
     for (const [m, v] of raw.current) for (let i = 0; i < v.length; i++) m.morphTargetInfluences![i] = v[i]!;   // the clip only writes what changed, so give it back its own values first
     if (!still) mixer.update(Math.min(dt, 0.1));
     raw.current = new Map(faces.map((m) => [m, [...m.morphTargetInfluences!]]));
@@ -32,8 +33,21 @@ function Character({ model, animation, loop, face, still, onEnd, ...p }: ScenePr
       const to = want[n] ?? 0, was = added.current[n] ?? 0, v = still ? to : was + (to - was) * Math.min(1, dt * 8); if (!to && v < 0.002) delete added.current[n]; else added.current[n] = v;
       for (const m of faces) { const i = m.morphTargetDictionary?.[n]; if (i !== undefined) m.morphTargetInfluences![i] = Math.min(1, m.morphTargetInfluences![i]! + v); }
     }
+    if (eyes) { eyes.eyes.forEach((e, i) => eyes.own[i]!.copy(e.quaternion)); if (animation !== 'Thinking') lookAt(eyes, root, camera.position); }
   });
   return <group scale={p.scale} position={p.position} rotation-y={p.rotation}><primitive object={root} dispose={null} />{p.shadow && <Shadow />}</group>;
+}
+type Eyes = { head: Object3D; rest: Quaternion; eyes: Object3D[]; own: Quaternion[] };
+function findEyes(m: SkinnedMesh): Eyes | null {
+  const at = (n: string) => m.skeleton.bones.findIndex((b) => b.name === n), h = at('Head'), eyes = [at('Eye_L'), at('Eye_R')].map((i) => m.skeleton.bones[i]); if (h < 0 || !eyes[0] || !eyes[1]) return null;
+  const rest = new Quaternion(); new Matrix4().copy(m.skeleton.boneInverses[h]!).invert().decompose(new Vector3(), rest, new Vector3());
+  return { head: m.skeleton.bones[h]!, rest, eyes: eyes as Object3D[], own: eyes.map((e) => e!.quaternion.clone()) };
+}
+/** Her eyes find the visitor, as far as eyes can comfortably turn; the clip's own small glances stay on top. */
+function lookAt({ head, rest, eyes }: Eyes, root: Object3D, camera: Vector3) {
+  root.updateWorldMatrix(true, true); const inRoot = root.getWorldQuaternion(new Quaternion()).invert(), turned = inRoot.clone().multiply(head.getWorldQuaternion(new Quaternion())).multiply(rest.clone().invert());
+  const d = camera.clone().sub(eyes[0]!.getWorldPosition(new Vector3())).applyQuaternion(inRoot).applyQuaternion(turned.invert()).normalize(), yaw = MathUtils.clamp(Math.atan2(d.x, d.z), -0.32, 0.32), pitch = MathUtils.clamp(Math.asin(d.y), -0.12, 0.12);
+  const r = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw).multiply(new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -pitch)), local = rest.clone().invert().multiply(r).multiply(rest); for (const e of eyes) e.quaternion.premultiply(local);
 }
 /** A soft dark patch on the ground. It costs almost nothing, unlike real shadows. */
 function Shadow() {

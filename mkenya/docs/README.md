@@ -33,7 +33,7 @@ The box needs a height. Only `base` and `label` must be given.
 | `loop`, `onEnd` | `loop={false}` plays once, then calls `onEnd` | loops |
 | `face` | Adds an expression on top, 0 to 1: `{{ Surprised: 1 }}`. `Smile` `Neutral` `Happy` `Surprised` `Thinking` `BrowsUp` | none |
 | `view` | `full`, `half`, `face`, or your own `{ position, target, fov }` in metres | `full` |
-| `scale`, `position`, `rotation` | Size, place `[x, y, z]`, and turn in radians | 1, centre, 0 |
+| `scale`, `position`, `rotation` | Size, place `[x, y, z]`, and turn in radians. She stands a little to one side, as in her picture, and her eyes follow the camera | 1, centre, -0.26 |
 | `lights` | `{ ambient, key, fill, rim, colour }` | soft daylight |
 | `background` | Any CSS colour or gradient | see-through |
 | `shadow` | The soft shadow under her feet | on |
@@ -50,10 +50,10 @@ She faces the viewer. "Pointing" points to the viewer's right, so put what she p
 This has not been done yet: nothing on the foundation's website changes until KBBF says where Mkenya Diary will live. `load.ts` recognises both plain and gzipped files, so `.glb` works too.
 
 ## Kept light
-- Nothing 3D is downloaded until she is about to come into view: about 0.26 MB of code, then 1.71 MB (full) or 0.92 MB (lite).
+- Nothing 3D is downloaded until she is about to come into view: about 0.26 MB of code, then 1.64 MB (full) or 0.89 MB (lite).
 - She stops drawing when out of view or in a hidden tab. For anyone who asks for less motion she holds one pose.
 - Without WebGL, or if the download fails, her picture is shown and nothing heavy is fetched.
-- Draco was measured: 1.54 MB instead of 1.71 MB, but it needs a decoder download of its own and a looser security policy. Plain gzip, unpacked by the browser, won. `npx @gltf-transform/cli draco web/mkenya.glb out.glb` makes a Draco copy if another tool wants one.
+- Draco was measured: 1.54 MB instead of 1.64 MB, but it needs a decoder download of its own and a looser security policy. Plain gzip, unpacked by the browser, won. `npx @gltf-transform/cli draco web/mkenya.glb out.glb` makes a Draco copy if another tool wants one.
 
 ## Change her and rebuild
 ```bash
@@ -75,3 +75,9 @@ cd mkenya/tools && npm i && node optimise.mjs /tmp/mk
 Root, Hips, Spine, Chest, Neck, Head, Eye, Shoulder, UpperArm, LowerArm, Hand, five fingers of three bones each, UpperLeg, LowerLeg, Foot, Toe (`_L` and `_R` are her own left and right), and `Prop_R`, which holds the card. Attach anything she should hold to `Prop_R`.
 
 Face shapes: Smile, Neutral, Happy, Surprised, Blink, Talk_A, Talk_E, Talk_O, BrowsUp, Thinking.
+
+## How she was measured
+Her face is not modelled by eye. `measure.py` holds about 20 points read off KBBF's picture (corners of the eyes, brows, nose, lips, chin, ear) in both views, and finds the two camera angles and the one symmetrical face that explains them, to within about 3 pixels. The outlines of both views then set how wide and deep the face is at every height (`LEVELS` in `head.py`). `paint.py` takes the soft skin and lip colours from the picture through the same two cameras into `textures/face-paint.png`. The picture itself is not in this folder; both scripts need it only if the face is measured or painted again:
+
+    python measure.py fit.npz
+    python paint.py picture.png fit.npz

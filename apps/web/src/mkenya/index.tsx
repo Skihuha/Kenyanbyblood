@@ -16,7 +16,7 @@ const small = () => matchMedia('(max-width: 767px), (pointer: coarse)').matches 
 class Guard extends Component<{ onLost: () => void; children: ReactNode }, { bad: boolean }> { override state = { bad: false }; static getDerivedStateFromError() { return { bad: true }; } override componentDidCatch() { this.props.onLost(); } override render() { return this.state.bad ? null : this.props.children; } }
 const REST: [number, number, number] = [0, 0, 0], NONE = {};
 
-export function Mkenya({ base, label, quality = 'auto', note, className, animation = 'Idle', loop = true, scale = 1, position = REST, rotation = 0, view = 'full', lights = NONE, shadow = true, onReady, ...p }: MkenyaProps) {
+export function Mkenya({ base, label, quality = 'auto', note, className, animation = 'Idle', loop = true, scale = 1, position = REST, rotation = -0.26, view = 'full', lights = NONE, shadow = true, onReady, ...p }: MkenyaProps) {
   const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(false), [seen, setSeen] = useState(false), [ready, setReady] = useState(false), [lost, setLost] = useState(false), [still, setStill] = useState(false), [src, setSrc] = useState(''), told = useRef(onReady); told.current = onReady;
   useEffect(() => {
     if (!webgl()) { setLost(true); return; } setSrc(`${base}/mkenya${quality === 'lite' || (quality === 'auto' && small()) ? '-lite' : ''}.bin`);
