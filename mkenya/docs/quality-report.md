@@ -51,3 +51,4 @@ Measured while choosing the colours, just before the last small change.
 4. **The waistband** is under the jacket and is not modelled. Opening or lifting the jacket would show nothing finished underneath.
 5. **The website version is simpler.** Computers get fewer, thicker coils. Phones get the round puffs without separate coils, and seams without stitches. The full hair would be far too heavy to send.
 6. **In big arm movements** the cuff and card were checked by eye only. The measured check is for her standing pose.
+7. **The trouser hem on her right foot** ends in a small square step where the shoe comes through it. It shows in the shoe close-up only. The side seam of the trousers is also slightly wavy.
