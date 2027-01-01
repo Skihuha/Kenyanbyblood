@@ -1,0 +1,12 @@
+"""python polish.py <in.png> <out.png> : keeps the lips of the painted face and turns everything around them into clean, soft skin. The picture is small, so its smudges and lines would show up close; the sculpted shape makes its own shadows."""
+import sys; import numpy as np, head as M; from PIL import Image, ImageDraw; from scipy import ndimage as nd
+def polish(im):
+    im = im.convert('RGB'); W, H = im.size; a = np.asarray(im).astype(float); _, o = M.lips({**M.REST, 'smile': .80, 'cheek': .15}); px = o[:, 0] / .1 * W, (1 - (o[:, 1] + M.MOUTH[2] - 1.35) / .225) * H; m = Image.new('L', (W * 2, H)); ImageDraw.Draw(m).polygon([(x + W, y) for x, y in zip(*px)], fill=255); m = np.asarray(m)[:, W:] > 0
+    two = lambda x: np.concatenate([x[:, ::-1], x], 1); A = two(a); m2 = two(m); bad = nd.binary_dilation(m2, iterations=9); med = np.stack([nd.median_filter(np.where(bad, np.nan_to_num(A[..., i]), A[..., i])[::2, ::2], 25) for i in range(3)], -1).repeat(2, 0).repeat(2, 1)[:H, :2 * W]; out, left = np.zeros_like(A), np.ones(m2.shape)
+    ok = (~bad & ((np.abs(A - med).max(-1) < 16))).astype(float)                       # a dot far from its neighbours is a line or a smudge, not skin
+    for s in (13, 30, 70): d = nd.gaussian_filter(ok, s, mode='nearest'); f = np.stack([nd.gaussian_filter(A[..., i] * ok, s, mode='nearest') for i in range(3)], -1) / (d[..., None] + 1e-9); w = left * np.clip((d - .15) / .35, 0, 1) if s < 70 else left; out += f * w[..., None]; left = left - w
+    yy, xx = np.mgrid[:H, :2 * W]; xm = np.abs(xx + .5 - W) / W * .1; zm = 1.35 + (1 - yy / H) * .225; near = np.clip((1.16 - np.hypot(xm / .0235, (zm - 1.4355) / .0185)) / .34, 0, 1)[..., None]      # the nose keeps its own shading, without the thin lines
+    fine = np.stack([nd.gaussian_filter(nd.median_filter(np.where(bad, out[..., i], A[..., i]), 17), 3.5) for i in range(3)], -1); out = out * (1 - near) + fine * near
+    zc = np.interp(xm, [.0195, .027, .040, .052, .064, .070], [1.4755, 1.4865, 1.4940, 1.4934, 1.4890, 1.4855]); fade = np.clip((xm - .020) / .010, 0, 1) * np.clip((.070 - xm) / .014, 0, 1); out *= (1 - .42 * fade * np.exp(-((zm - zc) / .0013) ** 2))[..., None]     # the fold of the upper lid
+    f = nd.gaussian_filter(m2.astype(float), 2.2)[..., None]; return Image.fromarray((A * f + out * (1 - f)).round().clip(0, 255).astype('uint8')[:, W:])
+if __name__ == '__main__': polish(Image.open(sys.argv[1])).save(sys.argv[2])

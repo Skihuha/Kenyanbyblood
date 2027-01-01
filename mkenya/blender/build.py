@@ -1,23 +1,24 @@
 import warnings; warnings.filterwarnings("ignore")
 import sys, os, time; sys.path.insert(0, os.path.dirname(__file__)); import numpy as np, bpy
 from sdf import *; import body as B, head as M, shoes as Sh
-T0 = time.time(); PART = {}
+T0 = time.time(); PART = {}; MASTER = bool(os.environ.get('MK_MASTER')); FINE = .72 if MASTER else 1.0     # the master file is built finer
 def say(*a): print(f'[{time.time() - T0:5.1f}s]', *a, flush=True)
 def grid(rows, wrap=True, flip=False):
     n, m = rows.shape[:2]; i, j = np.meshgrid(np.arange(n - 1), np.arange(m if wrap else m - 1), indexing='ij'); a = i * m + j; b = i * m + (j + 1) % m; f = np.stack([a, b, b + m, a + m], -1).reshape(-1, 4); return rows.reshape(-1, 3), (f[:, ::-1] if flip else f)
 def mirror(v, f): return v * [-1, 1, 1], f[:, ::-1]
 def two(v, f): a, b = mirror(v, f); return np.r_[v, a], np.r_[f, b + len(v)]
-def neck(): z, a = np.meshgrid(np.linspace(1.235, 1.392, 9), np.arange(32) / 32 * 2 * np.pi, indexing='ij'); t = (z - 1.20) / .2; r = .0455 + .004 * np.clip((1.30 - z) / .06, 0, 1) ** 2; return grid(np.stack([r * np.cos(a), .018 - .005 * t + r * np.sin(a), z], -1))
+def neck(): z, a = np.meshgrid(np.linspace(1.235, 1.400, 9), np.arange(32) / 32 * 2 * np.pi, indexing='ij'); t = (z - 1.20) / .2; r = .0500 + .003 * np.clip((1.30 - z) / .06, 0, 1) ** 2; return grid(np.stack([r * np.cos(a), .018 - .005 * t + r * np.sin(a), z], -1))
 def geometry():
     P = PART
-    P['Jacket'] = mesh(B.coat, (-.56, -.17, .885), (.56, .17, 1.31), .0045); say('jacket', len(P['Jacket'][1]))
-    P['Collar'] = mesh(B.collar, (-.1, -.11, 1.255), (.1, .12, 1.37), .0024); P['Trousers'] = mesh(B.slacks, (-.26, -.19, .055), (.26, .19, .98), .0045); say('trousers', len(P['Trousers'][1]))
-    v, f = mesh(B.hand_local, (-.052, -.05, -.05), (.155, .075, .025), .0017); P['HandL'] = (B.from_hand(v), f[:, ::-1]); P['HandR'] = mirror(*P['HandL']); PART['nail'] = B.nails(v); say('hand', len(f))
+    P['Jacket'] = mesh(B.coat, (-.56, -.17, .885), (.56, .17, 1.335), .0042 * FINE); say('jacket', len(P['Jacket'][1]))
+    P['Tee'] = mesh(lambda p: smax(np.abs(np.hypot(p[:, 0], p[:, 1] - .013) - .0545) - .0022, np.abs(p[:, 2] - 1.276 - .10 * (p[:, 1] - .013)) - .0200, .002), (-.06, -.05, 1.245), (.06, .075, 1.31), .0016)
+    P['Collar'] = mesh(B.collar, (-.1, -.11, 1.255), (.1, .12, 1.38), .0024 * FINE); P['Trousers'] = mesh(B.slacks, (-.26, -.19, .055), (.26, .19, .98), .0045 * FINE); say('trousers', len(P['Trousers'][1]))
+    v, f = mesh(B.hand_local, (-.052, -.05, -.05), (.155, .075, .025), .0017 * FINE); P['HandL'] = (B.from_hand(v), f[:, ::-1]); P['HandR'] = mirror(*P['HandL']); PART['nail'] = B.nails(v); say('hand', len(f))
     P['Head'] = grid(M.head()); P['Neck'] = neck()
     for s, n in ((1, 'L'), (-1, 'R')): P['Lid' + n] = grid(M.lids(s), flip=s < 0); P['Lash' + n] = grid(M.lashes(s), wrap=False); P['Brow' + n] = grid(M.brow(s), wrap=False, flip=s > 0)
-    P['Ears'] = two(*mesh(M.ear, (.070, -.030, 1.405), (.125, .055, 1.500), .0016)); P['Hair'] = mesh(M.hair_sdf(), (-.175, -.135, 1.36), (.175, .20, 1.675), .0034); say('hair', len(P['Hair'][1]))
-    for n, fn, h in (('ShoeUpper', Sh.upper, .0032), ('ShoeSole', Sh.sole, .0028), ('ShoeToe', Sh.toe, .0026), ('ShoeLaces', Sh.laces, .0015)):
-        v, f = mesh(fn, (-.056, -.09, -.004), (.056, .175, .13), h); v = Sh.world(v); f = f[:, ::-1] if np.linalg.det(np.stack([Sh.ACROSS, Sh.FWD, [0, 0, 1]])) < 0 else f; P[n] = two(v, f)
+    P['Ears'] = two(*mesh(M.ear, (.070, -.030, 1.405), (.128, .060, 1.505), .0014 * FINE)); P['Hair'] = mesh(M.hair_sdf(), (-.175, -.135, 1.36), (.175, .20, 1.675), .0034); say('hair', len(P['Hair'][1]))
+    for n, fn, h in (('ShoeUpper', Sh.upper, .0024), ('ShoeTongue', Sh.tongue, .0026), ('ShoeSole', Sh.sole, .0024), ('ShoeToe', Sh.toe, .0024), ('ShoeLaces', Sh.laces, 0), ('ShoeEyelets', Sh.eyelets, 0), ('ShoeLines', Sh.lines, 0), ('ShoeStitches', Sh.threads, 0)):
+        v, f = mesh(fn, (-.056, -.09, -.004), (.056, .175, .13), h * FINE) if h else fn(); v = Sh.world(v); f = f[:, ::-1] if np.linalg.det(np.stack([Sh.ACROSS, Sh.FWD, [0, 0, 1]])) < 0 else f; P[n] = two(v, f)
     say('shoes')
 COL = dict(Jacket=(.80, .025, .02), Collar=(.80, .025, .02), Trousers=(.030, .027, .032), Hand=(.30, .10, .045), Head=(.36, .125, .055), Neck=(.32, .105, .045), Lid=(.36, .12, .05), Lash=(.005, .004, .004), Brow=(.025, .012, .008), Ears=(.36, .125, .055), Hair=(.012, .007, .006), ShoeUpper=(.6, .02, .02), ShoeSole=(.85, .84, .82), ShoeToe=(.85, .84, .82), ShoeLaces=(.85, .84, .82))
 def preview(out, views):

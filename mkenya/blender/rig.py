@@ -8,7 +8,7 @@ def bones():
     b = {'Root': ((0, 0, 0), (0, .15, 0), None), 'Hips': ((0, .012, .86), (0, .010, .96), 'Root'), 'Spine': ((0, .010, .96), (0, .008, 1.10), 'Hips'), 'Chest': ((0, .008, 1.10), (0, .012, 1.29), 'Spine'), 'Neck': ((0, .014, 1.29), (0, .010, 1.365), 'Chest'), 'Head': ((0, .010, 1.365), (0, .010, 1.62), 'Neck')}
     j = {k: [B.from_hand(q) for q in B.finger_joints(k)[0]] for k in B.FINGERS}; toe = Sh.O + Sh.FWD * .085 + [0, 0, .02]
     for s, m in (('L', 1), ('R', -1)):
-        f = lambda p: tuple(np.asarray(p) * [m, 1, 1]); eye = M.EC * [m, 1, 1]
+        f = lambda p: tuple(np.asarray(p) * [m, 1, 1]); eye = M.big(M.EC * [m, 1, 1])
         b.update({f'Eye_{s}': (tuple(eye), tuple(eye + [0, -.03, 0]), 'Head'), f'Shoulder_{s}': (f((.03, .012, 1.255)), f(B.S), 'Chest'), f'UpperArm_{s}': (f(B.S), f(B.E), f'Shoulder_{s}'), f'LowerArm_{s}': (f(B.E), f(B.W), f'UpperArm_{s}'), f'Hand_{s}': (f(B.W), f(B.W + B.F * .07), f'LowerArm_{s}'),
                   f'UpperLeg_{s}': (f(B.H), f(B.K), 'Hips'), f'LowerLeg_{s}': (f(B.K), f(B.N), f'UpperLeg_{s}'), f'Foot_{s}': (f(B.N), f(toe), f'LowerLeg_{s}'), f'Toe_{s}': (f(toe), f(toe + Sh.FWD * .06), f'Foot_{s}')})
         for k, q in j.items():
@@ -19,7 +19,7 @@ def spine(z, w=1.0): a, b, c, d, e = step(.93, 1.01, z), step(1.06, 1.15, z), st
 def coat(p):
     out = {}; tot = np.zeros(len(p))
     for s, m in (('L', 1), ('R', -1)):
-        P = p * [m, 1, 1]; armd = np.minimum(capsule(P, B.S, B.E, .053, .047), capsule(P, B.E, B.W, .05, .043)); w = step(-.020, .024, B.tube(np.c_[np.abs(P[:, 0]), P[:, 1:]], B.COAT) - armd * .6) * step(-.030, .055, (P - B.S) @ B.A) * (P[:, 0] > 0); mid = B.A + B.F; mid /= np.linalg.norm(mid); lo = step(-.036, .036, (P - B.E) @ mid) * w; hand = step(-.004, .016, (P - B.W) @ B.F) * lo * .5
+        P = p * [m, 1, 1]; armd = np.minimum(capsule(P, B.S, B.E, .053, .047), capsule(P, B.E, B.W, .05, .043)); w = step(-.020, .024, B.tube(np.c_[np.abs(P[:, 0]), P[:, 1:]], B.COAT) - armd * .6) * step(-.030, .055, (P - B.S) @ B.A) * step(.030, .085, P[:, 0]); mid = B.A + B.F; mid /= np.linalg.norm(mid); lo = step(-.036, .036, (P - B.E) @ mid) * w; hand = step(-.004, .016, (P - B.W) @ B.F) * lo * .5
         sh = step(.055, .125, P[:, 0]) * step(1.15, 1.225, P[:, 2]) * (1 - w) * .8; out[f'UpperArm_{s}'] = w - lo; out[f'LowerArm_{s}'] = lo - hand; out[f'Hand_{s}'] = hand; out[f'Shoulder_{s}'] = sh; tot += w + sh
     r = np.clip(1 - tot, 0, 1); sp = spine(np.minimum(p[:, 2], 1.27), r); return {**out, **sp}
 def slacks(p):
@@ -76,6 +76,17 @@ class Pose:
         """Part of the way from a to b, turning about the length of the bone."""
         axis = axis / np.linalg.norm(axis); d = b @ a.T; ang = np.degrees(np.arctan2(axis @ np.array([d[2, 1] - d[1, 2], d[0, 2] - d[2, 0], d[1, 0] - d[0, 1]]) / 2, (np.trace(d) - 1) / 2)); return rot(axis, ang * w) @ a
     def at(s, n, p): return s.P[n] + (p - REST[n]) @ s.G[n].T
-HOLD = dict(to=(-.118, -.166, 1.086), pole=(-.75, .55, -.45), point=(.80, -.10, .52), thumb=(-.40, -.12, .90))
-GRIP = dict(Index=(10, 16, 10), Middle=(10, 16, 10), Ring=(12, 18, 12), Little=(14, 20, 12), Thumb=(-4, 6, 4))
+HOLD = dict(to=(-.142, -.163, 1.082), pole=(-.62, .22, -.80), point=(.93, -.30, .36), thumb=(-.36, -.06, .93))
+GRIP = dict(Index=(2, 64, 74), Middle=(6, 80, 80), Ring=(4, 80, 80), Little=(2, 74, 78), Thumb=(-24, 6, 12), spread=-13)
+LEAN = 20                                                  # how far the fingers rise across the card, in degrees
+def card_place():
+    """Where the card sits in the hand's own space: against the palm, its edge in the bend of the fingers."""
+    t = np.radians(LEAN); up, side = np.array([np.sin(t), np.cos(t), 0]), np.array([np.cos(t), -np.sin(t), 0]); edge = min(B.finger_joints(k)[0][1] @ side - B.FINGERS[k][3] - .0042 for k in ('Index', 'Middle', 'Ring', 'Little')); return side, up, side * (edge - CARD[0] / 2) + up * .054 + np.array([0, 0, -.0231])
+CARD = np.array([.106, .0016, .232])
+def press(p, w, skin=False):
+    """Flattens the cuff against the card she holds, as cloth would: w are the bone weights of points p. Further than 58 mm outside the card nothing changes."""
+    s = Pose(**STAND); i = np.flatnonzero((p[:, 0] < -.25) & (sum(x for k, x in w.items() if k.endswith('_R') and ('Arm' in k or 'Hand' in k)) > .5)); p = p.copy(); m = np.zeros((len(i), 3, 3)); q = np.zeros((len(i), 3)); tot = sum(w.values())[i]
+    for k, x in w.items(): x = x[i] / tot; m += x[:, None, None] * s.G[k]; q += x[:, None] * s.at(k, p[i])
+    side, up, mid = card_place(); h = B.to_hand((REST['Prop_R'] + (q - s.P['Prop_R']) @ s.G['Prop_R']) * X); d = h - mid * [1, 1, 0]; out = np.hypot(np.maximum(np.abs(d @ side) - CARD[0] / 2, 0), np.maximum(np.abs(d @ up) - CARD[2] / 2, 0)); top = mid[2] + CARD[1] / 2 + .0011
+    z = h[:, 2]; t = (1 - step(.018, .058, out)) * (1 - step(.110, .140, top - z)) * (w['LowerArm_R'][i] / tot if skin else 1); h2 = h.copy(); h2[:, 2] = z + (top + .0025 * np.logaddexp(0, (z - top) / .0025) - z) * t; dq = ((B.from_hand(h2) - B.from_hand(h)) * X) @ s.G['Prop_R'].T; p[i] += np.linalg.solve(m, dq[:, :, None])[:, :, 0]; return p
 STAND = dict(hips=(-.012, 0, 0), pelvis=(0, 0, -1.6), spine=(0, 0, 1.4), chest=(-1, 0, .8), neck=(2, 0, 0), head=(0, -3, 2.5), R=HOLD, curl_R=GRIP)

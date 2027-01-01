@@ -4,7 +4,7 @@ import { t } from '../lib/i18n';
 import { type Clip, Mkenya, type VIEWS } from '../mkenya';
 import { Btn } from '../ui';
 
-const MOVES: [Clip, string][] = [['Idle', 'Stand'], ['Wave', 'Wave'], ['Talking', 'Talk'], ['Pointing', 'Point'], ['Celebrating', 'Celebrate'], ['Thinking', 'Think']], SEE: [keyof typeof VIEWS, string][] = [['full', 'All of her'], ['half', 'Closer'], ['face', 'Her face']];
+const MOVES: [Clip, string][] = [['Idle', 'Stand'], ['Wave', 'Wave'], ['Talking', 'Talk'], ['Pointing', 'Point'], ['Celebrating', 'Celebrate'], ['Thinking', 'Think'], ['Blinking', 'Blink']], SEE: [keyof typeof VIEWS, string][] = [['full', 'All of her'], ['half', 'Closer'], ['face', 'Her face']];
 function Choice({ title, children }: { title: string; children: ReactNode }) { return <div role="group" aria-label={t(title)}><h2 className="mb-2 text-base">{t(title)}</h2><div className="flex flex-wrap gap-2">{children}</div></div>; }
 /** A page for looking at Mkenya on her own. Nothing links here until KBBF decides where Mkenya Diary lives (D31). */
 export function MeetMkenya() {

@@ -702,6 +702,7 @@ export const SW: Record<string, string> = {
   "Talk": "Zungumza",
   "Point": "Elekeza",
   "Celebrate": "Sherehekea",
+  "Blink": "Pepesa macho",
   "Think": "Fikiri",
   "All of her": "Mwili wote",
   "Closer": "Karibu zaidi",

@@ -1,6 +1,4 @@
 """python poster.py : her picture with a clear background, shown while she loads and on devices without WebGL."""
-import os; from assemble import *; from PIL import Image
-bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'mkenya.blend')); s = bpy.context.scene; s.render.film_transparent = True; s.render.image_settings.color_mode = 'RGBA'; s.cycles.samples = 48; s.render.threads_mode = 'AUTO'
-for ob in (bpy.data.objects['Mkenya'], bpy.data.objects['Face'].data.shape_keys):
-    for t in ob.animation_data.nla_tracks: t.mute = True
-import clips; set_pose(bpy.data.objects['Mkenya'], clips.pose('Idle', 0)); shoot('/tmp/mkenya-poster.png', 13, .83, 4.45, 720, 1200, 85); Image.open('/tmp/mkenya-poster.png').save(os.path.join(HERE, '..', '..', 'apps', 'web', 'public', 'mkenya', 'poster.webp'), quality=88)
+import os, math; from assemble import *; import studio; from PIL import Image
+bpy.ops.wm.open_mainfile(filepath=os.path.join(HERE, 'mkenya.blend')); studio.stand(); studio.look(13); s = bpy.context.scene; bpy.data.objects['MK_Floor'].hide_render = True; c = bpy.data.objects.new('p', bpy.data.cameras.new('p')); s.collection.objects.link(c); a = math.radians(13); c.data.lens = 85; c.location = (math.sin(a) * 4.45, -math.cos(a) * 4.45, .84); c.rotation_euler = (math.pi / 2, 0, a); s.camera = c; r = s.render; r.film_transparent = True; r.resolution_x, r.resolution_y = 720, 1200; r.image_settings.color_mode = 'RGBA'; s.cycles.samples = 64; s.cycles.use_denoising = True; r.filepath = '/tmp/mkenya-poster.png'; bpy.ops.render.render(write_still=True)
+Image.open('/tmp/mkenya-poster.png').save(os.path.join(HERE, '..', '..', 'apps', 'web', 'public', 'mkenya', 'poster.webp'), quality=88)

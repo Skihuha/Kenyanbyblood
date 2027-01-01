@@ -136,6 +136,7 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 - [x] The full character in Blender: face, hair, clothes, skeleton, ten face shapes, six clips, the official logo (D31). `mkenya/blender/mkenya.blend`
 - [x] Small web files, a full and a light one, and a component any page can use. `apps/web/src/mkenya`, `mkenya/docs/README.md`
 - [x] A page to look at her, with her picture where 3D cannot run. `apps/web/src/pages/mkenya.tsx`, `e2e/mkenya.spec.ts`
+- [x] Rebuilt to KBBF's art direction of 1 January 2027: coiled hair, real zip, seams and shoes, a true grip on the card, 13 face shapes, 7 clips, six studio pictures (D32). `mkenya/docs/difference-report.md`, `mkenya/docs/quality-report.md`, `mkenya/renders`
 - [ ] Mkenya Diary itself. Waits for KBBF: where it lives, and the words she says.
 
 **Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.

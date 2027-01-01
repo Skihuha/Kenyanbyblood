@@ -1,7 +1,7 @@
-export const CLIPS = ['Idle', 'Wave', 'Talking', 'Pointing', 'Celebrating', 'Thinking'] as const;
+export const CLIPS = ['Idle', 'Wave', 'Talking', 'Pointing', 'Celebrating', 'Thinking', 'Blinking'] as const;
 export type Clip = (typeof CLIPS)[number];
 /** Shapes of the face that can be added on top of any clip, 0 to 1. */
-export const FACES = ['Smile', 'Neutral', 'Happy', 'Surprised', 'Thinking', 'BrowsUp'] as const;
+export const FACES = ['Smile', 'Neutral', 'Happy', 'Surprised', 'Thinking', 'BrowsUp', 'MouthOpen', 'Blink_L', 'Blink_R'] as const;
 export type Face = (typeof FACES)[number];
 type P3 = [number, number, number];
 export type Camera = { position: P3; target: P3; fov: number };
