@@ -7,7 +7,7 @@ Mkenya is the face of Mkenya Diary: a young Kenyan woman in a red KBBF jacket, m
 | File | What it is |
 |---|---|
 | `blender/mkenya.blend` | The Blender source, textures packed inside. about 277,000 triangles before the hair, and thousands of real coiled curls on top. Sorted into `MK_CHARACTER_...` collections, with a full skeleton, handles for hands and feet, 13 face shapes, 7 clips (as NLA tracks), the studio lights and six fixed cameras. Open it in Blender 5.2 or later |
-| `web/mkenya.glb` | The finished model, about 185,000 triangles. Opens in any glTF 2.0 viewer |
+| `web/mkenya.glb` | The finished model, about 172,000 triangles. Opens in any glTF 2.0 viewer |
 | `web/mkenya-lite.glb` | The lighter one for phones, about 65,000 triangles |
 | `textures/` | Every surface picture. `kbbf-logo-original.png` is the official logo as supplied; `jacket-logo.png` is that same artwork enlarged on a white patch, never redrawn |
 | `blender/*.py` | How she is made: `body`, `head`, `hair`, `shoes`, `garment` and `sewing` (shapes, zip, stitches), `textures`, `rig` (bones, poses, grip), `controls` (animator's handles, collections), `assemble` (parts, materials, face shapes), `clips` (movement), `studio` (lights, cameras, pictures), `export`, `poster` |
@@ -40,7 +40,7 @@ The box needs a height. Only `base` and `label` must be given.
 | `lights` | `{ ambient, key, fill, rim, colour }` | soft daylight |
 | `background` | Any CSS colour or gradient | see-through |
 | `shadow` | The soft shadow under her feet | on |
-| `quality` | `auto`, `full`, `lite` | `auto`: lite on phones and for data savers |
+| `quality` | `auto`, `full`, `lite` | `auto`: lite on phones, for data savers, and when a computer is too slow for the full one |
 | `note` | Words shown over her picture when 3D cannot run | none |
 
 She faces the viewer. "Pointing" points to the viewer's right, so put what she points at on that side.
@@ -53,7 +53,7 @@ She faces the viewer. "Pointing" points to the viewer's right, so put what she p
 This has not been done yet: nothing on the foundation's website changes until KBBF says where Mkenya Diary will live. `load.ts` recognises both plain and gzipped files, so `.glb` works too.
 
 ## Kept light
-- Nothing 3D is downloaded until she is about to come into view: about 0.26 MB of code, then 2.82 MB (full, on computers) or 1.22 MB (lite, on phones).
+- Nothing 3D is downloaded until she is about to come into view: about 0.26 MB of code, then 2.65 MB (full, on computers) or 1.22 MB (lite, on phones).
 - She stops drawing when out of view or in a hidden tab. For anyone who asks for less motion she holds one pose.
 - Without WebGL, or if the download fails, her picture is shown and nothing heavy is fetched.
 - Draco was measured on the first version: 6% smaller, but it needs a decoder download of its own and a looser security policy. Plain gzip, unpacked by the browser, won. `npx @gltf-transform/cli draco web/mkenya.glb out.glb` makes a Draco copy if another tool wants one.

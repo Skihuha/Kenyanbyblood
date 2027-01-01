@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type AnimationAction, AnimationMixer, CanvasTexture, type Group, LoopOnce, LoopRepeat, MathUtils, Matrix4, type Mesh, type Object3D, type PerspectiveCamera, Quaternion, SkinnedMesh, Vector3 } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { type Loaded, loadMkenya } from './load';
@@ -61,12 +61,22 @@ function Aim({ view }: Pick<SceneProps, 'view'>) {
   useEffect(() => { const c = camera as PerspectiveCamera, [x, y, z] = v.position, [a, b, d] = v.target, back = Math.max(1, room / (size.width / size.height)); c.fov = v.fov; c.position.set(a + (x - a) * back, b + (y - b) * back, d + (z - d) * back); c.lookAt(a, b, d); c.updateProjectionMatrix(); invalidate(); }, [camera, size, v, room, invalidate]);
   return null;
 }
+/** On a slow device (under 20 pictures a second) she first changes to her light version, then is drawn slightly less sharp. The first frames are not counted: they include setting up. */
+const STEPS = [0, 1, 0.75];
+function KeepUp({ slower }: { slower: () => void }) {
+  const at = useRef({ n: 0, time: 0 });
+  useFrame((_, dt) => {
+    const a = at.current; if (++a.n <= 4) return; a.time += Math.min(dt, 1); const n = a.n - 4; if (n < 8) return; const each = a.time / n;
+    if (each > 0.05) { slower(); a.n = a.time = 0; } else if (n > 90) { a.n = 4; a.time = 0; }
+  });
+  return null;
+}
 export default function Scene(p: SceneProps) {
-  const [model, set] = useState<Loaded | null>(null), { onReady, onLost, src } = p, L = { ambient: 2, key: 2.2, fill: 0.9, rim: 1.4, colour: '#fff3ea', ...p.lights };
+  const { onReady, onLost, onSlow, src } = p, [model, set] = useState<Loaded | null>(null), [step, setStep] = useState(0), slower = useCallback(() => { onSlow?.(); setStep((n) => Math.min(n + 1, STEPS.length - 1)); }, [onSlow]), L = { ambient: 2, key: 2.2, fill: 0.9, rim: 1.4, colour: '#fff3ea', ...p.lights };
   useEffect(() => { let here = true; loadMkenya(src).then((m) => here && set(m), (e) => { console.warn('Mkenya:', e); if (here) onLost(); }); return () => { here = false; }; }, [src, onLost]);
   useEffect(() => { if (model) onReady(); }, [model, onReady]);
-  return <Canvas flat dpr={[1, 2]} frameloop={!p.run ? 'never' : p.still ? 'demand' : 'always'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} camera={{ near: 0.1, far: 30 }} onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })} style={{ background: p.background, pointerEvents: 'none' }}>
-    <Aim view={p.view} /><hemisphereLight args={['#fff6ee', '#ecd0c0', L.ambient]} /><directionalLight position={[-1.8, 3, 3.2]} intensity={L.key} color={L.colour} /><directionalLight position={[3, 1.6, 2]} intensity={L.fill} color="#e8efff" /><directionalLight position={[1.2, 2.6, -3]} intensity={L.rim} />
+  return <Canvas flat dpr={step ? STEPS[step]! : [1, 2]} frameloop={!p.run ? 'never' : p.still ? 'demand' : 'always'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} camera={{ near: 0.1, far: 30 }} onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })} style={{ background: p.background, pointerEvents: 'none' }}>
+    <Aim view={p.view} />{model && p.run && !p.still && <KeepUp slower={slower} />}<hemisphereLight args={['#fff6ee', '#ecd0c0', L.ambient]} /><directionalLight position={[-1.8, 3, 3.2]} intensity={L.key} color={L.colour} /><directionalLight position={[3, 1.6, 2]} intensity={L.fill} color="#e8efff" /><directionalLight position={[1.2, 2.6, -3]} intensity={L.rim} />
     {model && <Character {...p} model={model} />}
   </Canvas>;
 }

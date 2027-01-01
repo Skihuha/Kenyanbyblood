@@ -7,7 +7,7 @@ const Scene = lazy(() => import('./scene'));
 export type MkenyaProps = Partial<Pick<SceneProps, 'animation' | 'loop' | 'face' | 'scale' | 'position' | 'rotation' | 'view' | 'lights' | 'background' | 'shadow' | 'onReady' | 'onEnd'>> & {
   /** Folder that holds mkenya.bin, mkenya-lite.bin and poster.webp. */ base: string;
   /** What a screen reader says. */ label: string;
-  /** auto sends the light version to phones and to anyone saving data. */ quality?: 'auto' | 'full' | 'lite';
+  /** auto sends the light version to phones, slow computers and anyone saving data. */ quality?: 'auto' | 'full' | 'lite';
   /** Shown over the picture when she cannot move, for example on a device without WebGL. */ note?: ReactNode; className?: string;
 };
 let able: boolean | undefined;
@@ -25,9 +25,10 @@ export function Mkenya({ base, label, quality = 'auto', note, className, animati
     return () => { a.disconnect(); b.disconnect(); m.removeEventListener('change', calm); document.removeEventListener('visibilitychange', shown); };
   }, [base, quality]);
   const onLost = useCallback(() => { setLost(true); setReady(false); }, []), up = useCallback(() => { setReady(true); told.current?.(); }, []);
+  const onSlow = useCallback(() => { if (quality === 'auto') setSrc(`${base}/mkenya-lite.bin`); }, [base, quality]);
   return <div ref={box} role="img" aria-label={label} data-mkenya={lost ? 'picture' : ready ? 'ready' : 'loading'} data-clip={animation} className={className} style={{ position: 'relative', overflow: 'hidden', background: p.background }}>
     {!ready && <img src={`${base}/poster.webp`} alt="" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: view === 'full' ? 'contain' : 'cover', objectPosition: view === 'full' ? 'center' : 'top', opacity: lost ? 1 : 0.35 }} />}
-    {near && !lost && src && <Guard onLost={onLost}><Suspense fallback={null}><Scene {...{ src, animation, loop, scale, position, rotation, view, lights, shadow, still, onLost }} {...p} run={seen} onReady={up} /></Suspense></Guard>}
+    {near && !lost && src && <Guard onLost={onLost}><Suspense fallback={null}><Scene {...{ src, animation, loop, scale, position, rotation, view, lights, shadow, still, onLost, onSlow }} {...p} run={seen} onReady={up} /></Suspense></Guard>}
     {lost && note}
   </div>;
 }

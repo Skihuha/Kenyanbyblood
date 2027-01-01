@@ -93,7 +93,7 @@ def set_pose(arm, pose, frame=None):
     for n, m in basis(arm, pose).items():
         b = arm.pose.bones[n]; b.matrix_basis = m
         if frame is not None: b.keyframe_insert('rotation_quaternion', frame=frame); n in ('Hips',) and b.keyframe_insert('location', frame=frame)
-BUDGET = dict(Jacket=17000, Collar=2600, Trousers=11000, Hand=5200, Hair=27000, Ears=2600, Neck=3000, ShoeUpper=6500, ShoeTongue=1600, ShoeSole=4600, ShoeToe=1800)
+BUDGET = dict(Jacket=17000, Collar=2600, Trousers=11000, Hand=5200, Hair=15000, Ears=2600, Neck=3000, ShoeUpper=6500, ShoeTongue=1600, ShoeSole=4600, ShoeToe=1800)
 def character(k=1.0):
     bpy.ops.wm.read_factory_settings(use_empty=True); import addon_utils; addon_utils.enable('cycles', default_set=True); G.PART.clear(); G.geometry(); P = G.PART; arm = armature(); say('rig'); T = {n: int(v * k) for n, v in BUDGET.items()}
     mt = {k_: material('MK_' + n_, **o_) for k_, (n_, o_) in MATERIALS.items()}

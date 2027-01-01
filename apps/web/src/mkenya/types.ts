@@ -10,5 +10,5 @@ export const VIEWS = { full: { position: [0, 0.95, 4.3], target: [0, 0.83, 0], f
 export type Lights = { ambient?: number; key?: number; fill?: number; rim?: number; colour?: string };
 export type SceneProps = {
   src: string; animation: Clip; loop: boolean; face?: Partial<Record<Face, number>>; scale: number; position: P3; rotation: number; view: keyof typeof VIEWS | Camera;
-  lights: Lights; background?: string; shadow: boolean; still: boolean; run: boolean; onReady: () => void; onEnd?: (clip: Clip) => void; onLost: () => void;
+  lights: Lights; background?: string; shadow: boolean; still: boolean; run: boolean; onReady: () => void; onEnd?: (clip: Clip) => void; onLost: () => void; onSlow?: () => void;
 };

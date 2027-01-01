@@ -14,7 +14,7 @@ How each stage of the brief was checked, what was found, and what is still not p
 | 6. Hand and card | Every point of the hand, and every triangle of the jacket, tested against the card | Pass. Nothing goes through it. Palm, thumb and fingers rest against it |
 | 7. Full character | Six fixed cameras | Pass |
 | 8. Movement | 13 face shapes and 7 clips drawn and looked at. Handles moved 6 cm: the limb follows with 0.0 mm of error | Pass |
-| 9. Website version | Checked against the glTF standard (no errors), then opened with Three.js in a real browser at 320, 390 and 1440 wide | Pass |
+| 9. Website version | Checked against the glTF standard (no errors), then opened with Three.js in a real browser at 320, 390 and 1440 wide. On a computer with no graphics card the full version was too slow, so slow computers now change to the light one by themselves | Pass after that fix |
 
 ## Proportions, as a share of her height
 
