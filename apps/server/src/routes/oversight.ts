@@ -8,6 +8,12 @@ import { env } from '../env.js';
 import { reportPdf } from '../pdf.js';
 import { niceDate } from '../notify.js';
 
+/** Drives side by side, with the same dates a year earlier. */
+route({ method: 'GET', url: '/oversight/drives', perm: 'oversight.view', door: 'knbts', handler: async ({ tx, q }) => {
+  const v = S.statistics.safeParse({ from: q.from, to: q.to, ...(q.county && { county: q.county }) }); if (!v.success) throw new Fail('INVALID');
+  return (await tx`select knbts_api.drive_comparison(${v.data.from}::date,${v.data.to}::date,${v.data.county ?? null},${q.county && q.sub ? String(q.sub).slice(0, 100) : null}) r`)[0]!.r;
+} });
+
 /** Groups under five people are not shown exactly, so nobody can be picked out of a small county. */
 const small = (n: number) => (n > 0 && n < 5 ? '<5' : n);
 export async function national(tx: Tx) {

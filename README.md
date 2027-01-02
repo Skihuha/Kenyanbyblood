@@ -6,7 +6,7 @@ Follows every unit of blood in Kenya's donation drives, from the donor's booking
 |---|---|
 | Donors | Register, book, carry a card, follow their donations (English and Swahili) |
 | Nurses | Check in, screen, collect and hand over, with or without signal |
-| Sub-regional centres | Receive, store, dispatch |
+| Sub-regional centres | Receive and keep the blood, send sample tubes, label, dispose |
 | Regional laboratories | Receive, test, sign. The database, not a person, releases a bag. |
 | KBBF | Drives, problems, people, reports, audit |
 | KNBTS | National view, and its own drives |

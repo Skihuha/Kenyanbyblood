@@ -141,7 +141,19 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
 
-## Phase 25 · Staff dashboard redesign
+## Phases 25 to 30 · From the drive to safe stock
+Plan and questions: [11-centres-and-lab-release.md](11-centres-and-lab-release.md). KBBF said yes on 2 January 2027 and answered Q1 and Q2 (D37 to D42). How each part works: [docs/guide](../guide/README.md).
+
+- [x] **25** Blood type only from the laboratory (D36). *A drive screen has no blood type; a phone with the old screen can still sync and its type is ignored; a wrong drive reading no longer stops a bag. `core.test.sql` bags 1 and 3, `journey.api.test.ts` "takes a blood type from the laboratory only".*
+- [x] **26** Tubes travel, bags stay, and the drive adds up (D37 to D39). *A missing, unfit or unknown tube is caught; no bag enters testing without a received tube (the database refuses it); one full drive adds up in `journey.api.test.ts` "custody" and in `e2e/journey.spec.ts`.*
+- [x] **27** Centre and laboratory completed: one sheet for many tubes, one signature for many bags, labels, disposal at the centre. *A wrong label and a label on a failed bag are refused; a second result is refused; only the database clears a bag. Same tests.*
+- [x] **28** Message composer (D40). *`campaigns.api.test.ts`: consent, rest, hold and suspension respected, checked again at sending; result wording cannot be chosen; a double press sends once.*
+- [x] **29** Drive results, where the blood is, donors who felt unwell (D42). *Same file: figures equal a hand count and every filter changes every number.*
+- [ ] **30** Hospital orders, only if KBBF brings hospitals into scope (Q7)
+
+**Still open, none of it stops testing:** the real RBTC procedure (D41) · crossmatch (Q3) · a second blood group reading (Q4) · a second approval for large sends (Q5) · rapid tests at the drive (Q6) · a fluent reader for the new Swahili.
+
+## Phase 32 · Staff dashboard redesign (first numbered 25)
 - [x] One set of colours, surfaces and movement for every staff page; glass header and menu; a floating bar at the bottom of a phone (D34). `apps/web/src/styles.css`, `apps/web/src/shell.tsx`
 - [x] Stock by blood type, a calendar of every day, years side by side, and a map that opens a county. `apps/web/src/supply.tsx`, `apps/web/src/heatmap.tsx`, `apps/web/src/visuals.tsx`
 - [x] Today, Supply and all Statistics pages laid out again on the same data. `e2e/dashboard.spec.ts`, `apps/web/src/lib/drives.unit.test.ts`

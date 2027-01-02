@@ -70,10 +70,10 @@ Format: **Button** → what happens → what the person sees. If a button is not
 - **Call next** → takes the lowest number; if a colleague took them, moves on · Row → C4 · **Scan card** · **Add walk-in** → C3 · **Close collection** → C7
 - Finished or cancelled drive: summary only, no action buttons except **Prepare handover** when due
 
-**C3 Check-in / walk-in** **Scan QR** or type reference or ID.
+**C3 Check-in / walk-in** Type the donor number or ID. The camera is there for a donor card, but never needed.
 - Found → **Add to queue** · Already queued: "This donor is already in the queue." + **Show** · Not found: "Donor ID not found. Please register this donor manually." + **Register new donor** → names, ID, phone, birth date, sex, county, health questions read aloud, consent spoken and confirmed
 
-**C4 Donor profile** Name, type or "Unknown, confirm onsite", past donations, last date, flags in amber.
+**C4 Donor profile** Name, type only if a laboratory confirmed it, past donations, last date, flags in amber.
 - Deferral: red banner "DEFERRAL ACTIVE. Eligible from [date]" + note + **I have reviewed this** before going on
 - **Start screening** → C5 · **Back to queue** → releases · 10 idle minutes also releases, with a warning at 8
 
@@ -83,7 +83,7 @@ Format: **Button** → what happens → what the person sees. If a button is not
 - **Defer** → reason, date (7, 30, 90 days, or choose) → **Confirm deferral**
 - Cleared → C6 or **Next donor** · **Undo clearance** until collection starts
 
-**C6 Collection** **Scan bag** (locks the number) or **Type instead** (recorded as typed). Volume (450 preset), time, blood type, onsite tests marked "Preliminary, not lab-confirmed".
+**C6 Collection** **Scan bag** (locks the number) or **Type instead** (recorded as typed). Volume (450 preset), time. Under "Add a note or an onsite test (optional)": onsite tests marked "Preliminary, not lab-confirmed".
 - Duplicate: "This bag ID has already been recorded. Please check the bag label and try again or use a new bag."
 - Volume outside 300 to 500: **I have checked, it is correct** · A reactive onsite test: "Record as normal. Do not tell the donor. The lab will confirm."
 - **Save collection record** → bag number large → **Record next collection** · **Back to queue** · On return after closing: "You have an unsaved collection record. Resume?" + **Resume** / **Discard**
@@ -100,16 +100,18 @@ Format: **Button** → what happens → what the person sees. If a button is not
 - **Confirm receipt** → match: received. No match: shows which are missing or extra → **Count again** or **Report difference** + note → held; "KBBF has been alerted. Do not store these bags."
 **D3 Store** Choose one or many → fridge → slot → temperature → **Save storage**. Amber outside 2 to 6: "Temperature 7.1°C is outside the recommended storage range. Please verify the fridge unit is operating correctly." + **Store anyway**. Below 0 or above 10: refused, choose another fridge. Missing fridge → **Ask KBBF to add one**.
 **D4 Storage** Fridge view or table; filter type, fridge, days left; near expiry in amber. Row → custody timeline.
-**D5 Dispatch** Request → matching bags, oldest first → select. Shortfall: "Only 3 units of type O- are available." Skipping near expiry asks for confirmation. **Review** → expected arrival → **Confirm transfer**.
-**D6 History** Transfers in and out, status of each.
+**D5 Send samples** Every stored bag without a result is already ticked, and the usual laboratory is chosen. **Send samples** → "Are the tubes in the box?" → **Yes, send them**. Leaving out a bag close to expiry asks again.
+**D5b Ready to use** Bags that passed: **Print labels** → stick → **Confirm** by entering the number and type on the label. **D5c Disposal** Enter the number → **Confirm disposal**.
+**D6 History** Deliveries in, samples out, and "Does every drive add up?"
 
 ---
 ## E. Regional lab
 **E1 Home** Inbound, waiting for testing, in testing, awaiting sign-off, to dispose, expiring.
-**E2 Receive** As D2, from drives and centres. Condition: all fine, or flag bags with notes. **Request blood** → type, quantity, centre, needed by.
+**E2 Receive samples** The list of bags whose tubes are in the box. **All here, start testing**, or mark a tube **Not here** or **Cannot be used** (with a reason). Bags straight from a drive are received as in D2.
+**E2b Enter results** One test and kit, then Pass, Fail or Not clear for each tube → **Save**. **E2c Sign** Every result in sight → password → **Sign**.
 **E3 Assign** Select received bags → **Send to testing**. Held and quarantined bags are listed with the reason and cannot be ticked.
 **E4 Queue** Soonest expiry first. **Test next bag** → E5.
-**E5 Results** Bag number, provisional type, donor reference (no name), collection date. Six cards: Pass, Fail, Inconclusive; value; kit. Blood group asks for the type.
+**E5 Results** Bag number, donor reference (no name), collection date. Six cards: Pass, Fail, Inconclusive; value; kit. Blood group asks for the type.
 - **Save result** each · **Edit** until signed · Inconclusive: "Repeat required" + **Record repeat** · Any fail: "One or more tests have failed. Sign off all results to finalise status."
 - **Equipment fault** → bag stays, admin told · **Next bag**
 **E6 Sign-off** All results on one page → password → **Sign off results**. Others' results show "Only the technician who entered this result may sign it off. Contact a supervisor for an override."

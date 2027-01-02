@@ -1,0 +1,35 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { addDays } from '@kbbf/shared';
+import { type Kit, boot, uuid, world } from './kit.js';
+let k: Kit, w: Awaited<ReturnType<typeof world>>; beforeAll(async () => { k = await boot(); w = await world(k); }); afterAll(() => k.close());
+const sys = <T>(f: (tx: any) => Promise<T>) => k.sys(f) as Promise<T>;
+
+it('writes only to donors who agreed and can give, once, and never with wording about a result', async () => {
+  const people = await Promise.all(['Ok', 'Email', 'Silent', 'Resting', 'Held', 'Gone', 'Booked', 'Nairobi', 'Later'].map((first) => k.donor({ first }))), by = Object.fromEntries(['ok', 'email', 'silent', 'resting', 'held', 'gone', 'booked', 'nairobi', 'later'].map((n, i) => [n, people[i]!.id])) as Record<string, string>;
+  const ev = await w.drive({ event_date: addDays(w.today, 9), start_time: '08:00', end_time: '16:00', event_name: 'Campaign drive' });
+  await sys(async (tx) => { await tx`update bms.donors set county='Kilifi', consents=consents||'{"messages":true}' where donor_id in ${tx(Object.values(by))}`; await tx`update bms.donors set consents=consents||'{"messages":false}' where donor_id=${by.silent}`; await tx`update bms.donors set deferral_until=bms.today()+60 where donor_id=${by.resting}`; await tx`update bms.donors set deferral_until=bms.today()+5 where donor_id=${by.later}`;
+    await tx`update bms.donors set medical_hold=true where donor_id=${by.held}`; await tx`update bms.donors set status='SUSPENDED' where donor_id=${by.gone}`; await tx`update bms.donors set county='Nairobi' where donor_id=${by.nairobi}`; await tx`insert into bms.donor_queue_entries(donor_id,event_id) values (${by.booked},${ev})`; });
+  const ask = (o: object = {}) => ({ kind: 'donor.campaign_drive', channel: 'SMS', event_id: ev, filters: { county: 'Kilifi' }, ...o }), look = (o?: object) => w.admin.call('POST', '/admin/campaigns/preview', ask(o));
+  expect((await look()).body.code, 'nothing goes out before KBBF approves the words').toBe('WORDING_FIRST'); for (const key of ['donor.campaign_drive', 'donor.campaign_need']) for (const lang of ['en', 'sw']) expect((await w.admin.call('POST', `/admin/templates/${key}/${lang}/1/approve`)).status).toBe(200);
+  expect((await w.admin.call('POST', '/admin/templates/donor.campaign_need/en', { body: 'Come and give blood today, {first_name}.' })).body.code, 'no way to stop').toBe('INVALID');
+  for (const kind of ['donor.unit_cleared', 'donor.unit_unusable', 'donor.cleared_to_donate']) expect((await look({ kind })).body.code, kind).toBe('INVALID');
+  // the drive is in nine days, so a rest that ends in five does not matter; for blood needed today it does
+  const v = (await look()).body; expect(v).toMatchObject({ people: 3, left_out: 5, texts: expect.any(Number) }); expect(v.en).toContain('/me/settings'); expect(JSON.stringify(v)).not.toMatch(/Held|Resting|Silent/);
+  expect((await look({ kind: 'donor.campaign_need', event_id: null })).body).toMatchObject({ people: 3, left_out: 5 }); expect((await look({ filters: { county: 'Mombasa' } })).body.people).toBe(0); expect((await look({ filters: { county: 'Kilifi', blood_type: 'O+' } })).body.people, 'no type is confirmed yet').toBe(0);
+  const id = uuid(), send = (o: object = {}, i = id) => w.admin.call('POST', '/admin/campaigns', { ...ask(), campaign_id: i, people: 3, ...o });
+  expect((await send({ people: 2 })).body.code).toBe('COUNT_CHANGED'); expect((await send({ filters: { county: 'Mombasa' } })).body.code).toBe('NOBODY'); for (const who of [w.knbts, w.nurse, w.ps]) expect((await who.call('POST', '/admin/campaigns', { ...ask(), campaign_id: uuid(), people: 3 })).status).toBe(403);
+  const r = await Promise.all([send(), send()]); expect(r.filter((x) => x.status === 200), 'a double press').toHaveLength(1); const mail = () => sys((tx) => tx`select recipient_donor_id d, status from bms.notifications where entity_type='campaign' and entity_id=${id}`) as Promise<any[]>; expect((await mail()).map((x) => x.d).sort()).toEqual([by.ok, by.email, by.later].sort());
+  // one says stop before it leaves
+  await sys((tx) => tx`update bms.donors set consents=consents||'{"messages":false}' where donor_id=${by.email}`); const { sendDue } = await import('../src/worker.js'); while (await sendDue(100)); const after = await mail(); expect(after.find((x) => x.d === by.email)?.status).toBe('SKIPPED'); expect(after.filter((x) => x.status === 'SENT')).toHaveLength(2);
+  await sys((tx) => tx`insert into bms.donor_queue_entries(donor_id,event_id) values (${by.ok},${ev})`); expect((await w.admin.call('GET', '/admin/campaigns')).body.sent[0]).toMatchObject({ people: 3, sent: 2, skipped: 1, booked: 1 });
+  await sys((tx) => tx`update bms.settings set value='{"daily_sms_cap":1}' where key='messages'`); const over = (await look()).body; expect((await send({ people: over.people }, uuid())).body.code).toBe('OVER_LIMIT'); await sys((tx) => tx`update bms.settings set value='{"daily_sms_cap":2000}' where key='messages'`);
+});
+
+it('compares drives by what really happened, and every filter changes every number', async () => {
+  const a = await w.drive({ event_name: 'Counted drive' }), bags = await w.collect(a, 2), extra = await k.donor(); await sys(async (tx) => { await tx`insert into bms.donor_queue_entries(donor_id,event_id) values (${extra.id},${a})`; });
+  const url = (c = '') => `/oversight/drives?from=${addDays(w.today, -30)}&to=${w.today}${c}`, all = (await w.admin.call('GET', url())).body, d = all.drives.find((x: any) => x.id === a); expect(d).toMatchObject({ registered: 3, attended: 2, gave: 2 }); expect(all.where).toEqual({ AT_DRIVE: 2 });
+  for (const x of ['registered', 'attended', 'gave']) expect(all.totals[x]).toBe(all.drives.reduce((s: number, y: any) => s + y[x], 0)); const none = (await w.admin.call('GET', url('&county=Turkana'))).body; expect(none.totals).toMatchObject({ drives: 0, registered: 0, gave: 0 }); expect(none.where).toEqual({}); expect(none.drives).toEqual([]); const sub = (await w.admin.call('GET', url(`&county=${encodeURIComponent(d.county)}&sub=Nowhere`))).body; expect(sub.totals.gave).toBe(0); expect(sub.where).toEqual({});
+  // a donor who felt unwell: recorded once, by the team, and KBBF is told without the details
+  const say = (by: typeof w.nurse, bag = bags[0]) => by.call('POST', `/nurse/events/${a}/reactions`, { reaction_id: uuid(), bag_id: bag, what: 'Dizzy after standing up', care: 'Lay down, legs raised, water' }); expect((await say(w.phleb)).status).toBe(200); expect((await say(w.srbtc)).status).toBe(403); expect((await say(w.nurse, 'NOTHERE01')).body.code).toBe('BAG_UNKNOWN');
+  const [m] = await sys((tx) => tx`select params from bms.notifications where template_key='admin.reaction'`) as any[]; expect(JSON.stringify(m.params)).not.toMatch(/dizzy/i); expect((await w.admin.call('GET', `/admin/bags/${bags[0]}/trace`)).body.reactions).toHaveLength(1); expect((await w.admin.call('GET', url())).body.totals.unwell).toBe(1); expect((await w.ps.call('GET', url())).body.totals.unwell, 'under five is hidden').toBe(null);
+});

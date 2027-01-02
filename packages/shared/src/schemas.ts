@@ -27,6 +27,9 @@ const person = { first_name: text(100), last_name: text(100), date_of_birth: zDa
 /** A sub-county must be one of the county's own, so the totals by area can be trusted. */
 const areaOk = (v: { county?: string; sub_county?: string }) => !v.sub_county || !v.county || inCounty(v.county, v.sub_county);
 
+/** Who gets a message and which approved wording. A result or a clearance is not on the list and cannot be asked for. */
+const campaign = { kind: z.enum(['donor.campaign_drive', 'donor.campaign_need']), channel: z.enum(['SMS', 'EMAIL']), event_id: zUuid.nullable().default(null),
+  filters: z.object({ county: z.string().max(50).optional(), sub_county: z.string().max(100).optional(), attended: zUuid.optional(), blood_type: zBlood.optional(), quiet_months: z.number().int().min(1).max(60).optional() }).default({}) };
 export const S = {
   login: z.object({ identifier: text(254), password: z.string().min(1).max(200) }),
   code: z.object({ code: text(20, 6) }),
@@ -66,27 +69,38 @@ export const S = {
   outcome: z.object({
     outcome: z.enum(['CLEARED', 'DEFERRED']), questionnaire_ok: z.boolean(), hb: z.number().min(1).max(30).nullable(), hb_not_measured_reason: text(300).optional(),
     sys: z.number().int().min(40).max(300), dia: z.number().int().min(20).max(200), pulse: z.number().int().min(20).max(250), weight: z.number().min(20).max(350),
-    blood_type: zBlood.nullable().optional(), reason: text(500).optional(), until: zDate.optional() })
+    reason: text(500).optional(), until: zDate.optional() })
     .refine((v) => (v.hb === null) === !!v.hb_not_measured_reason, { path: ['hb'] })
     .refine((v) => v.outcome === 'CLEARED' || (v.reason && v.until), { path: ['reason'] }),
   reverse: z.object({ reason: text(500, 3), until: zDate }),
+  /** A phone that still holds older unsent work may send a blood type. It is dropped here: a type comes only from the laboratory (D36). */
   bag: z.object({ bag_id: zBag, queue_entry_id: zUuid, volume_ml: z.number().int().min(50).max(700), volume_confirmed: z.boolean().default(false), collection_time: z.iso.datetime(),
-    blood_type: zBlood.nullable(), entry_method: z.enum(['SCANNED', 'MANUAL']), notes: z.string().max(500).optional(),
+    entry_method: z.enum(['SCANNED', 'MANUAL']), notes: z.string().max(500).optional(),
     onsite_tests: z.array(z.object({ name: text(60), result: z.enum(['Non-reactive', 'Reactive', 'Not clear']) })).max(6).default([]) }),
-  bagEdit: z.object({ volume_ml: z.number().int().min(50).max(700), volume_confirmed: z.boolean().default(false), blood_type: zBlood.nullable(), notes: z.string().max(500).optional() }),
+  bagEdit: z.object({ volume_ml: z.number().int().min(50).max(700), volume_confirmed: z.boolean().default(false), notes: z.string().max(500).optional() }),
   /** With a handover number the bags go to the drive's destination in the same step. */
   close: z.object({ bags: z.number().int().min(0), handover_id: zUuid.optional(), deposited_note: z.string().max(500).optional() }),
   handover: z.object({ handover_id: zUuid, destination_id: zUuid, bag_ids: z.array(zBag).min(1).max(500), deposited_note: z.string().max(500).optional() }),
 
   receipt: z.object({ bag_ids: z.array(zBag).max(500), conditions: z.array(z.object({ bag_id: zBag, note: text(500, 3) })).default([]), report: z.boolean().default(false), note: z.string().max(500).optional() }),
   storage: z.object({ bag_ids: z.array(zBag).min(1).max(200), fridge_unit_id: text(50), storage_slot: z.string().max(20).optional(), temperature: z.number().min(-40).max(60), confirm_warning: z.boolean().default(false) }),
-  transfer: z.object({ transfer_id: zUuid, request_id: zUuid.nullable(), rbtc_centre_id: zUuid, bag_ids: z.array(zBag).min(1).max(500), expected_arrival: z.iso.datetime().nullable(), confirm_skip: z.boolean().default(false) }),
-  request: z.object({ srbtc_centre_id: zUuid, lines: z.array(z.object({ blood_type: zBlood, quantity: z.number().int().min(1).max(500) })).min(1).max(8), needed_by: z.iso.datetime().nullable(), note: z.string().max(500).optional() }),
+  /** Tubes are named by the number of their bag (D38), so a list of bag numbers is a list of tubes. */
+  samples: z.object({ delivery_id: zUuid, rbtc_centre_id: zUuid, bag_ids: z.array(zBag).min(1).max(500), confirm_skip: z.boolean().default(false) }),
+  sampleReceipt: z.object({ good: z.array(zBag).max(500), unfit: z.array(z.object({ bag_id: zBag, note: text(500, 3) })).max(500).default([]), missing: z.array(zBag).max(500).default([]), extra: z.array(zBag).max(50).default([]) }),
+  driveLink: z.union([z.object({ phone: zPhone, language: z.enum(['en', 'sw']).default('en') }), z.object({ email: zEmail, language: z.enum(['en', 'sw']).default('en') })]),
   bagIds: z.object({ bag_ids: z.array(zBag).min(1).max(200) }),
   result: z.object({ test_type: z.enum(['HIV', 'HEP_B', 'HEP_C', 'SYPHILIS', 'BLOOD_GROUP', 'CROSSMATCH']), result: z.enum(['PASS', 'FAIL', 'INCONCLUSIVE']),
     result_value: z.string().max(100).optional(), lab_blood_type: zBlood.nullable().optional(), test_method: z.string().max(100).optional(), repeat_of_id: zUuid.optional() })
     .refine((v) => v.test_type !== 'BLOOD_GROUP' || v.result !== 'PASS' || v.lab_blood_type, { path: ['lab_blood_type'] }),
+  resultBatch: z.object({ test_type: z.enum(['HIV', 'HEP_B', 'HEP_C', 'SYPHILIS', 'BLOOD_GROUP', 'CROSSMATCH']), test_method: z.string().max(100).optional(),
+    rows: z.array(z.object({ bag_id: zBag, result: z.enum(['PASS', 'FAIL', 'INCONCLUSIVE']), lab_blood_type: zBlood.nullable().optional(), repeat_of_id: zUuid.optional() })).min(1).max(100) })
+    .refine((v) => v.test_type !== 'BLOOD_GROUP' || v.rows.every((r) => r.result !== 'PASS' || r.lab_blood_type), { path: ['lab_blood_type'] }),
+  label: z.object({ bag_id: zBag, blood_type: zBlood }),
   sign: z.object({ result_ids: z.array(zUuid).min(1).max(12) }),
+  signMany: z.object({ bags: z.array(z.object({ bag_id: zBag, result_ids: z.array(zUuid).min(1).max(12) })).min(1).max(100) }),
+  campaign: z.object(campaign),
+  campaignSend: z.object({ ...campaign, campaign_id: zUuid, people: z.number().int().min(1) }),
+  reaction: z.object({ reaction_id: zUuid, bag_id: zBag, what: text(500, 3), care: text(500, 3) }),
   note: z.object({ note: text(500, 3) }),
 
   drive: z.object({ event_name: text(200, 3), event_kind: z.enum(['DRIVE', 'CAMPAIGN', 'COMMUNITY']).default('DRIVE'), description: z.string().max(2000).optional(), image: z.enum(PHOTOS).default('community'),

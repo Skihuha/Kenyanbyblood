@@ -8,7 +8,7 @@ What KBBF asked for on 23 December 2026: master blood mobilisation first, make e
 | 1 | KBBF (or KNBTS) | Creates a drive, says where the blood goes, adds nurses and phlebotomists, publishes | Tells the team; the drive appears on every donor's calendar |
 | 2 | Nurse, phlebotomist | Press **Join this drive** | KBBF sees who has joined |
 | 3a | Donor, days before | **Pre-register**: picks a drive and a time, answers the health questions | Sends the booking and a reminder |
-| 3b | Donor, at the venue | **Register at the drive**: scans the poster or picks a drive running today, answers the health questions | Gives a queue number; the nurse sees them at once |
+| 3b | Donor, at the venue | **Register at the drive**: opens the link a nurse sends by text or email, or picks a drive running today, answers the health questions | Gives a queue number; the nurse sees them at once |
 | 4 | Nurse | Reads the donor's answers, fills in the nurse's part (weight, blood pressure, pulse, haemoglobin), clears or defers | Moves a cleared donor to the phlebotomist's list |
 | 5 | Phlebotomist | Scans the bag, records volume, time and type | Adds the bag to the count of the drive's destination, live; sends the donor card |
 | 6 | Phlebotomist or nurse | Closes the drive | Hands every bag over to the destination named on the drive |

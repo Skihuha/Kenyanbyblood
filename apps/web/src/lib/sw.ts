@@ -40,7 +40,6 @@ export const SW: Record<string, string> = {
   "Blood type": "Kundi la damu",
   "Donor": "Mchangiaji",
   "QR code of your donor number": "Msimbo wa QR wa nambari yako ya mchangiaji",
-  "Your blood type is not yet confirmed by a laboratory.": "Kundi lako la damu bado halijathibitishwa na maabara.",
   "The shared picture never shows your name, number or QR code.": "Picha unayoshiriki haionyeshi jina lako, nambari wala msimbo wa QR.",
   "Your QR code": "Msimbo wako wa QR",
   "Hold this up to the nurse.": "Mwonyeshe muuguzi.",

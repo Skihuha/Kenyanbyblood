@@ -56,7 +56,8 @@ update bms.donor_queue_entries set screening_status='CLEARED',cleared_at=now() w
 reset role; create function t.bag(n int, bt text default null) returns void language sql as $$ insert into bms.blood_bags(bag_id,donor_id,queue_entry_id,event_id,nurse_id,volume_ml,collection_time,blood_type,expiry_date)
  values ('KNB00000'||n,('d0000000-0000-0000-0000-00000000000'||n)::uuid,('b0000000-0000-0000-0000-00000000000'||n)::uuid,'e0000000-0000-0000-0000-000000000001','a0000000-0000-0000-0000-000000000002',450,now(),bt::bms.abo_rh,'2099-01-01') $$; set role bms_staff;
 select t.fails('select t.bag(5)','KB011','no bag from a donor who is not cleared');
-select t.bag(1), t.bag(2), t.bag(3,'A+'), t.bag(4);
+-- bag 1 carries an old drive reading that is wrong; it must not matter
+select t.bag(1,'B+'), t.bag(2), t.bag(3,'A+'), t.bag(4);
 select t.fails('select t.bag(1)','KB011','second bag blocked once collected');
 select t.is((select (expiry_date-bms.today())::text from bms.blood_bags where bag_id='KNB000001'),'35','expiry is forced to collection + 35 days');
 select t.is((select actual_bag_count||'/'||actual_donor_count from bms.drive_events),'4/4','drive counters');
@@ -110,7 +111,8 @@ select t.is((select count(*)::text from bms.blood_inventory where bag_id='KNB000
 select set_config('app.system','on',false); select t.is((select medical_hold::text from bms.donors where first_name='D2'),'true','donor placed on medical hold'); select set_config('app.system','',false);
 select t.fails($$update bms.blood_bags set notes='x' where bag_id='KNB000002'$$,'KB001','rejected bag is locked');
 update bms.blood_bags set status='DISCARDED',discarded_at=now(),discarded_by=:lab where bag_id='KNB000002';
--- bag 3: nurse said A+, lab says O+
+-- bag 3: an earlier laboratory test confirmed A+ for this donor, this one says O+
+select set_config('app.system','on',false); update bms.donors set blood_type='A+', blood_type_confirmed=true where first_name='D3'; select set_config('app.system','',false);
 select t.res('KNB000003',x,'PASS') from unnest(array['HIV','HEP_B','HEP_C','SYPHILIS','BLOOD_GROUP','CROSSMATCH']) x; select t.sign('KNB000003');
 select t.is((select status||' '||blood_type_mismatch from bms.blood_bags where bag_id='KNB000003'),'IN_TESTING true','blood type mismatch holds the bag');
 select t.act('KBBF_ADMIN',:adm);
@@ -123,6 +125,14 @@ insert into bms.lab_test_results(bag_id,test_type,result,technician_id,supersede
 select set_config('app.audit_action','',false),set_config('app.justification','',false);
 select t.is((select b.status||' '||i.status from bms.blood_bags b join bms.blood_inventory i using(bag_id) where bag_id='KNB000001'),'REJECTED WITHDRAWN','override recalls a published unit');
 select t.is((select count(*)::text from bms.lab_test_results where bag_id='KNB000001' and test_type='HEP_B'),'2','original result preserved');
+-- tubes travel, the bag stays
+reset role; create function t.tube(s text) returns void language sql as $$ update bms.blood_bags set sample_status=s, lab_centre_id=case when s in ('SENT','AT_LAB') then (select centre_id from bms.centres where centre_type='RBTC' limit 1) end where bag_id='KNB000004' $$; set role bms_staff;
+select t.fails($$select t.tube('SENT')$$,'KB002','tubes cannot leave once a bag is out of storage');
+reset role; select set_config('app.system','on',false); alter table bms.blood_bags disable trigger user; update bms.blood_bags set status='IN_SRBTC_STORAGE' where bag_id='KNB000004'; alter table bms.blood_bags enable trigger user; select set_config('app.system','',false); set role bms_staff;
+select t.fails($$update bms.blood_bags set status='IN_TESTING' where bag_id='KNB000004'$$,'KB002','no testing before a tube is received');
+select t.tube('SENT'); select t.fails($$update bms.blood_bags set status='IN_TESTING' where bag_id='KNB000004'$$,'KB002','no testing while the tube is on the road');
+select t.tube('AT_LAB'); update bms.blood_bags set status='IN_TESTING' where bag_id='KNB000004'; select t.is((select status::text from bms.blood_bags where bag_id='KNB000004'),'IN_TESTING','a received tube opens testing, the bag does not move');
+select t.fails($$delete from bms.sample_deliveries$$,'42501','sample deliveries cannot be deleted');
 -- audit and grants
 select t.is((select string_agg(after_value->>'status','>' order by logged_at,ctid) from bms.audit_log where entity_type='blood_bags' and entity_id='KNB000002' and action in('INSERT','STATUS_CHANGE')),
  'COLLECTED>IN_TRANSIT>RECEIVED_SRBTC>IN_SRBTC_STORAGE>IN_TRANSIT_TO_RBTC>RECEIVED_RBTC>IN_TESTING>REJECTED>DISCARDED','full custody chain rebuilt from the audit log');
