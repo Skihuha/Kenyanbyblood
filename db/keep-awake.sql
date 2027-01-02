@@ -1,5 +1,6 @@
 -- Keeps the free Render service awake. Render puts it to sleep after 15 minutes without a visit, so the database visits it every 5 minutes.
 -- Run once in Supabase: SQL Editor, New query, paste, Run. Running it again is safe. It is not a migration, because it belongs to one address only.
+-- To check it: Render's log shows "keepAwake":true every 5 minutes. Here: select status_code, error_msg, created from net._http_response order by created desc limit 5;
 -- To stop it (paid plan, or a new address): select cron.unschedule('kbbf-keep-awake');
 create extension if not exists pg_cron;
 create extension if not exists pg_net;

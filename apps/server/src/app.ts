@@ -35,7 +35,7 @@ export async function build({ live = true } = {}) {
   });
   // The route pattern only: never the address, body or person, because those can carry identity or health data
   app.addHook('onResponse', async (req, reply) => { if (req.url.startsWith('/api/') && !req.url.endsWith('/stream')) req.log.info({ reqId: req.id, m: req.method, r: req.routeOptions.url, s: reply.statusCode, ms: Math.round(reply.elapsedTime) }); });
-  app.get('/healthz', async () => ({ ok: true }));
+  app.get('/healthz', async (req) => { if (req.headers['user-agent']?.startsWith('pg_net')) req.log.info({ keepAwake: true }); return { ok: true }; });   // the database's own visit, see db/keep-awake.sql
   app.get('/readyz', async (_q, reply) => { try { const [b] = await sql`select finished_at>now()-interval '2 minutes' as ok from bms.job_runs where job='heartbeat'`; return reply.code(b?.ok ? 200 : 503).send({ database: true, worker: !!b?.ok }); } catch { return reply.code(503).send({ database: false }); } });
   knbtsApi(app); await mount(app);
 
