@@ -76,21 +76,29 @@ function Drawn({ onReady }: { onReady: () => void }) {
   });
   return null;
 }
-/** On a slow device (under 20 pictures a second) she first changes to her light version, then is drawn slightly less sharp. The first frames are not counted: they include setting up. */
+/** Draws her, and never starts a picture before the last one is finished: on slow graphics they would pile up and the whole page would stop answering.
+ *  On a slow device (under 20 pictures a second) she first changes to her light version, then is drawn slightly less sharp. */
 const STEPS = [0, 1, 0.75];
-function KeepUp({ slower }: { slower: () => void }) {
-  const at = useRef({ n: 0, time: 0 });
-  useFrame((_, dt) => {
-    const a = at.current; if (++a.n <= 2) return; a.time += Math.min(dt, 1); const n = a.n - 2, each = a.time / n;
-    if (n >= 2 && each > 0.15 || n >= 8 && each > 0.05) { slower(); a.n = a.time = 0; } else if (n > 90) { a.n = 2; a.time = 0; }   // very slow is clear at once
-  });
+function KeepUp({ slower, judge }: { slower: () => void; judge: boolean }) {
+  const gl = useThree((s) => s.gl), advance = useThree((s) => s.advance);
+  useEffect(() => {
+    const c = gl.getContext() as WebGL2RenderingContext; let f = 0, last = 0, n = -2, time = 0, busy: WebGLSync | null = null;   // the first two pictures are not counted: they include setting up
+    const tick = (now: number) => {
+      f = requestAnimationFrame(tick); if (c.isContextLost()) return;
+      if (busy) { if (c.getSyncParameter(busy, c.SYNC_STATUS) !== c.SIGNALED) return; c.deleteSync(busy); }
+      const dt = Math.min((now - last) / 1000, 1); last = now; advance(now / 1000); busy = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0); c.flush();
+      if (!judge || ++n <= 0) return; time += dt; const each = time / n;
+      if (n >= 2 && each > 0.15 || n >= 8 && each > 0.05) { slower(); n = -2; time = 0; } else if (n > 90) n = time = 0;   // very slow is clear at once
+    };
+    f = requestAnimationFrame(tick); return () => { cancelAnimationFrame(f); if (busy) c.deleteSync(busy); };
+  }, [gl, advance, slower, judge]);
   return null;
 }
 export default function Scene(p: SceneProps) {
-  const { onReady, onLost, onSlow, src } = p, [model, set] = useState<Loaded | null>(null), [step, setStep] = useState(0), [drawn, setDrawn] = useState(false), up = useCallback(() => { setDrawn(true); onReady(); }, [onReady]), [waiting, setWaiting] = useState(false), slower = useCallback(() => { if (onSlow?.()) setWaiting(true); setStep((n) => Math.min(n + 1, STEPS.length - 1)); }, [onSlow]), L = { ambient: 2, key: 2.2, fill: 0.9, rim: 1.4, colour: '#fff3ea', ...p.lights };
+  const { onReady, onLost, onSlow, src } = p, [model, set] = useState<Loaded | null>(null), [step, setStep] = useState(0), [drawn, setDrawn] = useState(false), up = useCallback(() => { setDrawn(true); onReady(); }, [onReady]), [waiting, setWaiting] = useState(false), slower = useCallback(() => { if (onSlow?.()) setWaiting(true); else setStep((n) => Math.min(n + 1, STEPS.length - 1)); }, [onSlow]), L = { ambient: 2, key: 2.2, fill: 0.9, rim: 1.4, colour: '#fff3ea', ...p.lights };
   useEffect(() => { setWaiting(false); }, [model]);   // she holds still while her light version arrives, so the page stays free
-  return <Canvas flat dpr={step ? STEPS[step]! : [1, 2]} frameloop={!p.run || waiting ? 'never' : p.still ? 'demand' : 'always'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} camera={{ near: 0.1, far: 30 }} onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })} style={{ background: p.background, pointerEvents: 'none' }}>
-    <Aim view={p.view} />{drawn && p.run && !p.still && <KeepUp slower={slower} />}<hemisphereLight args={['#fff6ee', '#ecd0c0', L.ambient]} /><directionalLight position={[-1.8, 3, 3.2]} intensity={L.key} color={L.colour} /><directionalLight position={[3, 1.6, 2]} intensity={L.fill} color="#e8efff" /><directionalLight position={[1.2, 2.6, -3]} intensity={L.rim} />
+  return <Canvas flat dpr={step ? STEPS[step]! : [1, 2]} frameloop={p.run && p.still ? 'demand' : 'never'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} camera={{ near: 0.1, far: 30 }} onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })} style={{ background: p.background, pointerEvents: 'none' }}>
+    <Aim view={p.view} />{p.run && !p.still && !waiting && <KeepUp slower={slower} judge={drawn} />}<hemisphereLight args={['#fff6ee', '#ecd0c0', L.ambient]} /><directionalLight position={[-1.8, 3, 3.2]} intensity={L.key} color={L.colour} /><directionalLight position={[3, 1.6, 2]} intensity={L.fill} color="#e8efff" /><directionalLight position={[1.2, 2.6, -3]} intensity={L.rim} />
     <Arrive src={src} set={set} onLost={onLost} />{model && <><Character {...p} model={model} /><Drawn onReady={up} /></>}
   </Canvas>;
 }
