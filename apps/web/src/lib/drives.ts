@@ -22,3 +22,8 @@ export const SIZES = [{ k: 'Under 25', to: 25 }, { k: '25 to 49', to: 50 }, { k:
 export const sizeOf = (n: number) => SIZES.find((s) => n < s.to)!.k;
 /** Cost for each unit over drives whose cost is known, never mixing in units from drives without one. */
 export function perUnit(l: Drive[]) { const k = l.filter((d) => d.cost !== null && d.cost !== undefined), n = units(k); return n ? Math.round(k.reduce((a, d) => a + d.cost!, 0) / n) : null; }
+
+/** The latest years side by side, month by month or added up. Months the record has not reached, or that came before it began, are left empty instead of shown as nothing. */
+export function yearByYear(l: Drive[], lo: string, hi: string, added = false, most = 3): { year: string; v: (number | null)[] }[] {
+  const ys = [...new Set(l.map((d) => d.date.slice(0, 4)))].sort().slice(-most); return ys.reverse().map((year) => { let sum = 0; return { year, v: MON.map((_, i) => { const m = `${year}-${String(i + 1).padStart(2, '0')}`; if (m < lo.slice(0, 7) || m > hi.slice(0, 7)) return null; const n = units(l.filter((d) => d.date.startsWith(m))); return added ? (sum += n) : n; }) }; });
+}

@@ -154,3 +154,15 @@ Format: **Button** → what happens → what the person sees. If a button is not
 | `admin.drive_closed` `admin.hb_device` `admin.temperature` `admin.shortfall` `admin.unsigned` `admin.disposal_overdue` `admin.message_failed` `admin.locked_account` `admin.override` | Per workflow | Admin |
 
 English wording comes from the Workflow Specification word for word. Swahili is drafted, then approved by a fluent KBBF reviewer before it can be activated. Critical admin alerts also go by SMS.
+
+## Mkenya, the guide (D35)
+| Where | What she does |
+|---|---|
+| First screen of a donor or staff member | One offer above the work: "Show me around" or "Not now". Made once. |
+| Front page | One line, "First time?", and the visitor tour |
+| Any tour | The page goes dark except the place she is talking about. Next, Back, Stop, Sheng or English. It can be carried on later, or opened at one place. |
+| Public and donor pages | Her face in the corner opens Ask Mkenya: up to four questions for that page, a link to the right place, Talk to KBBF, Hide Mkenya |
+| Staff | Her face in the top bar, only on pages with nothing half written. Nurses and phlebotomists: never inside a drive. |
+| How it works | The day in five steps, in 3D after a press |
+| Booked, queue number, gave blood, next date, empty lists | One line |
+| Admin, Set-up, Mkenya | Read, correct, approve, take back. No tour for administrators. |

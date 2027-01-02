@@ -9,7 +9,8 @@
   --font-sans: 'Red Hat Display Variable', system-ui, sans-serif; --font-mono: 'Red Hat Mono Variable', ui-monospace, monospace;
   --color-red: #DC241F; --color-red-dark: #B01C19; --color-red-deep: #8A1C1A; --color-green: #006600; --color-green-dark: #004D00; --color-green-bright: #16A34A;
   --color-ink: #111827; --color-body: #4B5563; --color-muted: #596273; --color-line: #E5E7EB; --color-mist: #F9FAFB;
-  --color-tint-red: #FCE9E9; --color-tint-green: #E6F0E6; --color-amber: #92400E; --color-tint-amber: #FFFBEB;
+  --color-tint-red: #FCE9E9; --color-tint-green: #E6F0E6; --color-amber: #92400E; --color-track: #EAE5E1; --color-tint-amber: #FFFBEB;
+  --ease: cubic-bezier(.22,1,.36,1); --t-micro: .16s; --t-hover: .2s; --t-card: .42s; --t-chart: .8s;
   --shadow-soft: 0 1px 2px rgb(0 0 0 / .05); --shadow-lift: 0 2px 6px rgb(0 0 0 / .06), 0 12px 28px rgb(0 0 0 / .12);
 }
 @layer base {
@@ -39,28 +40,42 @@
 @keyframes heart { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 28% { transform: scale(1.05); } } .heart { animation: heart 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes rise { from { transform: translateY(12px); } } .rise { animation: rise .45s ease-out; }
 @keyframes menu-in { from { transform: translateY(-6px) scale(.98); opacity: 0; } } .menu-in { animation: menu-in .2s ease-out; }
-@keyframes board-in { from { transform: translateY(8px); opacity: 0; } } .board > * { animation: board-in .4s cubic-bezier(.22,1,.36,1) backwards; } .board > :nth-child(2) { animation-delay: .05s; } .board > :nth-child(n+3) { animation-delay: .1s; } .board-cell { animation: pop .4s ease-out backwards; }
+@keyframes board-in { from { transform: translateY(10px); opacity: 0; } } .board > * { animation: board-in var(--t-card) var(--ease) backwards; } .board > :nth-child(2) { animation-delay: .06s; } .board > :nth-child(3) { animation-delay: .12s; } .board > :nth-child(n+4) { animation-delay: .18s; } .board-cell { animation: pop .4s ease-out backwards; }
 @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.08); } } .pop { animation: pop .5s ease-out; }
 @keyframes tally { from { transform: scale(0); } 70% { transform: scale(1.15); } } .tally { animation: tally .35s ease-out backwards; transform-box: fill-box; transform-origin: center; }
 @keyframes shimmer { to { background-position: -200% 0; } } .skeleton { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%) 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 @media print { header, nav, footer, .no-print { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }
 /** The staff scale. Eight sizes, set once, so that no page can drift from the others. Phones sit one step above the computer. */
-.desk { --text-xs: .75rem; --text-sm: .8125rem; --text-md: .875rem; --text-base: .9375rem; --text-lg: 1rem; --text-xl: 1.0625rem; --text-2xl: 1.25rem; --text-3xl: 1.375rem; --text-4xl: 1.5rem; --text-5xl: 1.75rem; --text-6xl: 2rem;
-  --text-3xl--line-height: 1.75rem; --text-4xl--line-height: 1.875rem; --text-5xl--line-height: 2.125rem; --text-6xl--line-height: 2.375rem; --radius-xl: 8px; --radius-2xl: 8px; }
-.desk { --font-sans: 'Red Hat Text Variable', system-ui, sans-serif; } .desk body { font-size: var(--text-base); line-height: 1.5; } .desk h1, .desk h2, .desk h3 { font-weight: 600; letter-spacing: -.005em; }
+.desk { --text-xs: .75rem; --text-sm: .8125rem; --text-md: .875rem; --text-base: .9375rem; --text-lg: 1.0625rem; --text-xl: 1.125rem; --text-2xl: 1.25rem; --text-3xl: 1.75rem; --text-4xl: 1.75rem; --text-5xl: 2rem; --text-6xl: 2.25rem;
+  --text-3xl--line-height: 2.125rem; --text-4xl--line-height: 2.125rem; --text-5xl--line-height: 2.375rem; --text-6xl--line-height: 2.625rem; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 18px; --radius-2xl: 22px;
+  /** Warm neutrals and a deeper red, so that large surfaces stay quiet and the red keeps its meaning. */
+  --color-red: #C8211D; --color-red-dark: #A31A17; --color-red-deep: #7A1518; --color-tint-red: #FAE9E7; --color-line: #E6E1DD; --color-mist: #F8F6F4; --color-canvas: #F3F0ED; --color-track: #EAE5E1; --color-muted: #5B5F69;
+  --glass: rgb(255 255 255 / .72); --panel: rgb(255 255 255 / .82); --panel-edge: 0 0 0 1px rgb(70 35 25 / .06), 0 1px 2px rgb(70 35 25 / .04), 0 10px 30px -16px rgb(70 35 25 / .16), inset 0 1px 0 rgb(255 255 255 / .7); --panel-lift: 0 0 0 1px rgb(163 26 23 / .2), 0 2px 4px rgb(70 35 25 / .05), 0 18px 36px -16px rgb(70 35 25 / .26), inset 0 1px 0 #fff; }
+.desk { --font-sans: 'Red Hat Text Variable', system-ui, sans-serif; } .desk body { font-size: var(--text-base); line-height: 1.5; background: var(--color-canvas); } .desk h1, .desk h2, .desk h3 { font-weight: 600; letter-spacing: -.01em; } .desk h1 { font-weight: 700; letter-spacing: -.02em; }
+/** Light behind the glass. It never moves and never sits under small text at full strength. */
+.aurora { position: fixed; inset: 0; z-index: -1; background: radial-gradient(46rem 34rem at 88% -8%, rgb(200 33 29 / .09), transparent 70%), radial-gradient(40rem 30rem at 4% 18%, rgb(214 190 170 / .28), transparent 70%), radial-gradient(50rem 36rem at 60% 108%, rgb(122 21 24 / .06), transparent 70%), var(--color-canvas); }
+/** Three surfaces. Glass floats over moving content, a panel holds figures, a well sits inside a panel. Only glass is blurred: a blur over a still background costs time and shows nothing. */
+.glass { background: var(--glass, rgb(255 255 255 / .8)); backdrop-filter: blur(18px) saturate(150%); border: 1px solid rgb(255 255 255 / .7); box-shadow: 0 0 0 1px rgb(70 35 25 / .05), 0 8px 32px rgb(40 25 20 / .07), inset 0 1px 0 rgb(255 255 255 / .65); }
+.desk .card { background: var(--panel); border-color: rgb(255 255 255 / .75); box-shadow: var(--panel-edge); } .desk .card .card { background: #fff; box-shadow: none; border-color: var(--color-line); } .desk .card.sticky { background: rgb(255 255 255 / .96); } .well { background: rgb(243 240 237 / .7); border-radius: var(--radius-lg); }
+.tip { background: rgb(255 255 255 / .93); backdrop-filter: blur(14px) saturate(150%); border: 1px solid #fff; border-radius: 12px; box-shadow: 0 0 0 1px rgb(70 35 25 / .08), 0 14px 34px -10px rgb(40 20 15 / .3); }
+@supports not (backdrop-filter: blur(1px)) { .glass, .tip { background: #fff; } } @media (prefers-reduced-transparency: reduce) { .glass, .tip, .desk .card { background: #fff; backdrop-filter: none; } .aurora { background: var(--color-canvas); } }
+/** What can be opened answers the pointer. */
+.desk :is(a.card, button.card, .lift) { transition: transform var(--t-hover) var(--ease), box-shadow var(--t-hover); } .desk :is(a.card, button.card):active { transform: scale(.99); }
+@media (hover: hover) { .desk :is(a.card, button.card, .lift):hover { transform: translateY(-2px); box-shadow: var(--panel-lift); } .lift .mark { transition: transform var(--t-hover) var(--ease); } .lift:hover .mark { transform: scale(1.1); } .lift .more { transition: color var(--t-hover); } .lift:hover .more { color: var(--color-ink); }
+  /** Pointing at one of a list quietens the others. */
+  .focus-one > * { transition: opacity var(--t-hover); } .focus-one:hover > :not(:hover) { opacity: .5; } }
 /** A queue is one list with thin lines between the people in it, not a stack of boxes. */
-.desk .rows { gap: 0; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; } .desk .rows .card { border: 0; border-radius: 0; } .desk .rows > li + li { border-top: 1px solid var(--color-line); } .desk .rows a.card:hover { background: var(--color-mist); }
-@media (min-width: 64rem) {
-  /** Figures in a row share one frame. */
-  .desk .grid:has(> .stat) { gap: 1px; overflow: hidden; border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-line); } .desk .grid > .stat { border: 0; border-radius: 0; }
-  /** Panels that meet along thin lines and share the page's own edges, instead of boxes floating apart. */
-.sheet { margin: -1.25rem -1.25rem 0; border-bottom: 1px solid var(--color-line); } .sheet, .sheet > .grid { gap: 1px; background: var(--color-line); }
-  .sheet > .card, .sheet > section, .sheet > .grid > * { background: #fff; } .sheet > section:not(.card) { margin: 0; padding: 1rem 1.25rem 0; } .sheet > section:not(.card) > .card { margin-inline: -1.25rem; border-top: 1px solid var(--color-line); }
-  .sheet .card:not(.card .card) { border-width: 0; border-radius: 0; padding: 1rem 1.25rem; } .sheet > section:not(.card) > .card.card.card { padding: 0; border-top-width: 1px; } .sheet > .card.card.card.bg-line { padding: 0; background: var(--color-line); } .sheet > .card.bg-line > * { padding-inline: 1.25rem; } .sheet .tbl :is(th, td):first-child { padding-left: 1.25rem; } .sheet .tbl :is(th, td):last-child { padding-right: 1.25rem; }
-}
+.desk .rows { gap: 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--panel); box-shadow: var(--panel-edge); } .desk .rows .card { border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; } .desk .rows > li + li { border-top: 1px solid var(--color-line); } .desk .rows a.card:hover { background: var(--color-mist); }
+/** On a phone: round buttons, a floating bar, and dialogs that rise from the bottom where the thumb is. */
+@media (max-width: 63.99rem) { .desk .btn { border-radius: 999px; } .desk .card { border-radius: 20px; } }
+@media (max-width: 39.99rem) { .desk dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: 26px 26px 0 0; padding-bottom: env(safe-area-inset-bottom); } .desk dialog[open] { animation: sheet-up .34s var(--ease); } }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } }
 @media (min-width: 64rem) and (pointer: fine) {
-  .desk { --text-sm: .75rem; --text-md: .8125rem; --text-base: .8125rem; --text-lg: .875rem; --text-xl: .875rem; --text-2xl: 1.125rem; --text-3xl: 1.25rem; --text-4xl: 1.375rem; --text-5xl: 1.625rem; --text-6xl: 1.875rem; --text-4xl--line-height: 1.75rem; }
+  .desk { --text-sm: .75rem; --text-md: .8125rem; --text-base: .8125rem; --text-lg: .9375rem; --text-xl: .9375rem; --text-2xl: 1.125rem; --text-3xl: 1.5rem; --text-4xl: 1.625rem; --text-5xl: 1.875rem; --text-6xl: 2.125rem; --text-3xl--line-height: 1.875rem; --text-4xl--line-height: 2rem; --radius-md: 8px; --radius-lg: 12px; --radius-xl: 14px; --radius-2xl: 16px; }
   .desk :is(input, select, textarea) { font-size: .8125rem; } .desk .lucide:is([width='18'], [width='20'], [width='22']) { width: 16px; height: 16px; } .desk .lucide:is([width='24'], [width='26'], [width='28']) { width: 20px; height: 20px; }
 }
+@media print { .aurora { display: none; } .desk .card { background: #fff; box-shadow: none; border-color: #ddd; } }
 html { scroll-padding-top: 6rem; scroll-padding-bottom: 6rem; }
+/* Room under the last line of a page, so that Mkenya's button never lies on a link */
+html.with-mkenya footer { padding-bottom: 4.5rem; }

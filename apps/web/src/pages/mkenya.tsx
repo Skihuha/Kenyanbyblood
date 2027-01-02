@@ -6,7 +6,7 @@ import { Btn } from '../ui';
 
 const MOVES: [Clip, string][] = [['Idle', 'Stand'], ['Wave', 'Wave'], ['Talking', 'Talk'], ['Pointing', 'Point'], ['Celebrating', 'Celebrate'], ['Thinking', 'Think'], ['Blinking', 'Blink']], SEE: [keyof typeof VIEWS, string][] = [['full', 'All of her'], ['half', 'Closer'], ['face', 'Her face']];
 function Choice({ title, children }: { title: string; children: ReactNode }) { return <div role="group" aria-label={t(title)}><h2 className="mb-2 text-base">{t(title)}</h2><div className="flex flex-wrap gap-2">{children}</div></div>; }
-/** A page for looking at Mkenya on her own. Nothing links here until KBBF decides where Mkenya Diary lives (D31). */
+/** A page for looking at Mkenya on her own. Nothing links here until KBBF decides where Mkenya Diary lives. Her work as a guide is in src/guide (D35). */
 export function MeetMkenya() {
   const [clip, move] = useState<Clip>('Wave'), [once, setOnce] = useState(true), [view, look] = useState<keyof typeof VIEWS>('full');
   return <div className="wrap grid gap-6 py-8 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-12 lg:py-10">

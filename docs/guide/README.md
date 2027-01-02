@@ -30,4 +30,6 @@ How the finished system works, in plain words. Updated 2 January 2027. The reaso
 | [11 Working without signal](features/11-without-signal.md) | What works offline, and what does not |
 | [12 People, access and set-up](features/12-people-access-set-up.md) | Accounts, permissions, medical limits |
 
-**Keeping it true.** When a feature changes, its page and the pages of the people who use it change in the same commit.
+**On the screen itself.** Mkenya can show each kind of user, except KBBF administrators, around their real pages. She says only words a KBBF administrator has approved.
+
+**Keeping it true.** When a feature changes, its page, the pages of the people who use it, and Mkenya's tour change in the same commit.
