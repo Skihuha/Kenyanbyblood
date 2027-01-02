@@ -9,7 +9,8 @@ export function studio(env){const b=base(env,{fov:24,sh:13,sun:[-2.4,14,4.5]});b
   const add=o=>{b.s.add(o);o.visible=false;return o};b.hero=add(D.typeDrop());b.mk=add(actor({kiondo:true}));b.give=giveSet(b);
   const fz=(o,k)=>{const g=new T.Group();o.scale.multiplyScalar(k);g.add(o);return add(g)};const wrap=(o,rx=0)=>{const g=new T.Group();o.rotation.x=rx;g.add(o);return g};
   b.fl=[[fz(D.drop(1),.95),[4.6,-.75,1],[.0,.0]],[fz(D.calendar(),.95),[2.0,1.75,0],[.1,.35]],[fz(D.pin(),.8),[4.55,2.35,-.6],[.1,-.3]],[fz(D.donorCard(),.82),[7.1,1.6,0],[.12,-.35]],[fz(D.handHeart(.0155),1),[7.4,-1.2,.2],[0,-.3]],[fz(Bag(),.5),[1.75,-1.55,.4],[0,.3]],[fz(D.glass(),.85),[3.5,-3.75,.3],[.25,0]],[fz(wrap(D.plate(),.55),.95),[6.5,-3.6,.2],[0,0]]];
-  if(TV){const Y=pick(0,-.3,-.75),pl=[[4.3,3.35,0],[-4.15,3.1,0],[2.9,4.9,0],[-4.1,-3.9,0],[-4.15,-5.3,0],[-4.15,.75,0],[-4.15,-2.55,0],[-4.15,-1.05,0]],k=[.7,.92,.6,.84,.7,.9,.85,.85];b.fl.forEach((f,i)=>{f[1]=[pl[i][0],pl[i][1]*.98+Y,-.4];f[0].children[0].scale.multiplyScalar(k[i])})}
+  // tall shapes: everything floats over her head, beside the big screen
+  if(TV){const y=pick(0,[5.0,3.55,2.0],[4.35,3.15,1.85]),x=[1.2,2.95,4.65],at=[[1,1],[0,0],[1,0],[2,0],[2,2],[0,1],[0,2],[2,1]],k=[.62,.66,.62,.62,.6,.66,.66,.62],z=pick(1,1,.86);b.fl.forEach((f,i)=>{f[1]=[x[at[i][0]],y[at[i][1]],-.4];f[0].children[0].scale.multiplyScalar(k[i]*z)})}
   return b}
 export function prep(env){const b=base(env,{fov:26,sh:16,sun:[-5,13,9]}),s=b.s,w=M('#ffffff',.35,{clearcoat:.4});const add=(o,x,y,z,ry=0)=>{o.position.set(x,y,z);o.rotation.y=ry;s.add(o);return o};
   const fl2=new T.DirectionalLight('#fff3e2',1.25);fl2.position.set(12,6,7);s.add(fl2);mesh(box(34,.16,2.6,.08),M('#E9EAEE',.7),1.2,.02,0,s);for(const z of[-1.2,1.2])mesh(box(34,.06,.06,.02),RED,1.2,.12,z,s);
