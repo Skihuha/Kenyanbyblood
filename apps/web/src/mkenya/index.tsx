@@ -25,7 +25,7 @@ export function Mkenya({ base, label, quality = 'auto', note, className, animati
     return () => { a.disconnect(); b.disconnect(); m.removeEventListener('change', calm); document.removeEventListener('visibilitychange', shown); };
   }, [base, quality]);
   const onLost = useCallback(() => { setLost(true); setReady(false); }, []), up = useCallback(() => { setReady(true); told.current?.(); }, []);
-  const onSlow = useCallback(() => { if (quality === 'auto') setSrc(`${base}/mkenya-lite.bin`); }, [base, quality]);
+  const onSlow = useCallback(() => { const lite = `${base}/mkenya-lite.bin`; if (quality !== 'auto' || src === lite) return false; setSrc(lite); return true; }, [base, quality, src]);
   return <div ref={box} role="img" aria-label={label} data-mkenya={lost ? 'picture' : ready ? 'ready' : 'loading'} data-clip={animation} className={className} style={{ position: 'relative', overflow: 'hidden', background: p.background }}>
     {!ready && <img src={`${base}/poster.webp`} alt="" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: view === 'full' ? 'contain' : 'cover', objectPosition: view === 'full' ? 'center' : 'top', opacity: lost ? 1 : 0.35 }} />}
     {near && !lost && src && <Guard onLost={onLost}><Suspense fallback={null}><Scene {...{ src, animation, loop, scale, position, rotation, view, lights, shadow, still, onLost, onSlow }} {...p} run={seen} onReady={up} /></Suspense></Guard>}
