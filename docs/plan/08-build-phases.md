@@ -141,6 +141,13 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
 
+## Phase 25 · Staff dashboard redesign
+- [x] One set of colours, surfaces and movement for every staff page; glass header and menu; a floating bar at the bottom of a phone (D34). `apps/web/src/styles.css`, `apps/web/src/shell.tsx`
+- [x] Stock by blood type, a calendar of every day, years side by side, and a map that opens a county. `apps/web/src/supply.tsx`, `apps/web/src/heatmap.tsx`, `apps/web/src/visuals.tsx`
+- [x] Today, Supply and all Statistics pages laid out again on the same data. `e2e/dashboard.spec.ts`, `apps/web/src/lib/drives.unit.test.ts`
+
+**Done when** every staff page passes the page tests at 390, 768 and 1440; each chart can be read by mouse, touch and keyboard and as a table or list; figures equal the server's; and nothing moves for anyone who asks for less motion.
+
 ## Phase 31 · Mkenya shows people around (D35)
 - [x] Her words in Sheng and English, as suggestions, with a page where a KBBF administrator corrects and approves them. `packages/shared/src/mkenya.ts`, `apps/server/test/mkenya.api.test.ts`
 - [x] Tours through the real screens for visitors, donors, nurses, phlebotomists, SRBTC, RBTC, KNBTS and the Permanent Secretary. `apps/web/src/guide/tours.ts`, `e2e/guide.spec.ts`

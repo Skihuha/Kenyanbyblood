@@ -84,6 +84,7 @@ export const MKENYA_LINES: MkenyaLine[] = [
     ['board.filters', 'Here is where you choose the year, the kind of host and the county. Every number below follows.', 'Hapa ndio unachagua mwaka, aina ya host na county. Numbers zote hapa chini zinafuata.'],
     ['board.headline', 'Here are the main numbers, if you only have one minute.', 'Hapa ndio numbers kuu, kama uko na dakika moja tu.'],
     ['board.stands', 'Here the system tells you in words what stands out.', 'Hapa system inakuambia kwa maneno kenye kimeshine.'],
+    ['board.days', 'Here is every day of the year. Darker means more blood. Press a day to see what was held.', 'Hapa ndio siku zote za mwaka. Ikiwa dark zaidi, blood ilikuwa mob. Bonyeza siku uone kulikuwa na nini.'],
     ['board.places', 'Here is where we have the map. Press a county to open it.', 'Hapa ndio tuko na map. Bonyeza county uifungue.'],
     ['board.hosts', 'Here is who hosts our drives: schools, churches, companies and counties.', 'Hapa ndio wenye wana-host drives zetu: mashule, makanisa, companies na counties.'],
     ['board.dates', 'Here is how giving rises and falls, by year, quarter, month or day.', 'Hapa ndio unaona vile donations zinapanda na kushuka, kwa mwaka, quarter, mwezi ama siku.'],

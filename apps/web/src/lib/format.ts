@@ -5,6 +5,8 @@ const loc = () => (getLang() === 'sw' ? 'sw-KE' : 'en-KE'); const TZ = 'Africa/N
 const at = (d: string | Date) => new Date(typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d + 'T09:00:00Z' : d);
 export const day = (d: string | Date) => new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short', year: 'numeric', timeZone: TZ }).format(at(d));
 export const longDay = (d: string | Date) => new Intl.DateTimeFormat(loc(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ }).format(at(d));
+/** With the weekday, for a header: Sat, 2 Jan. */
+export const shortDay = (d: string | Date) => new Intl.DateTimeFormat(loc(), { weekday: 'short', day: 'numeric', month: 'short', timeZone: TZ }).format(at(d));
 export const dayParts = (d: string) => ({ d: new Intl.DateTimeFormat(loc(), { day: 'numeric', timeZone: TZ }).format(at(d)), m: new Intl.DateTimeFormat(loc(), { month: 'short', timeZone: TZ }).format(at(d)) });
 export const time = (d: string | Date) => new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ }).format(new Date(d));
 export const stamp = (d: string | Date) => `${day(d)}, ${time(d)}`;

@@ -7,6 +7,7 @@ export const SW: Record<string, string> = {
   "Register once. Your donor card stays on your phone.": "Jisajili mara moja. Kadi yako inabaki kwenye simu yako.",
   "You can carry on from here.": "Unaweza kuendelea kutoka hapa.",
   "Start again": "Anza upya",
+  "nothing yet": "bado hakuna",
   "Log in, or contact us if this is a mistake.": "Ingia, au wasiliana nasi ikiwa hili ni kosa.",
   "Send again in {n} s": "Tuma tena baada ya sekunde {n}",
   "Your code is": "Nambari yako ya siri ni",
