@@ -142,14 +142,16 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 **Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
 
 ## Phases 25 to 30 · From the drive to safe stock
-Plan, questions and "Done when" lines: [11-centres-and-lab-release.md](11-centres-and-lab-release.md). Waiting for KBBF's approval.
+Plan and questions: [11-centres-and-lab-release.md](11-centres-and-lab-release.md). KBBF said yes on 2 January 2027 and answered Q1 and Q2 (D35 to D40). How each part works: [docs/guide](../guide/README.md).
 
-- [ ] **25** Blood type only from the laboratory (D34)
-- [ ] **26** Sample tubes, temperatures and a reconciliation page for each drive
-- [ ] **27** Centre and laboratory completed
-- [ ] **28** Message composer
-- [ ] **29** Drive comparison, where the blood is, donor reactions
-- [ ] **30** Hospital orders, only if KBBF brings hospitals into scope
+- [x] **25** Blood type only from the laboratory (D34). *A drive screen has no blood type; a phone with the old screen can still sync and its type is ignored; a wrong drive reading no longer stops a bag. `core.test.sql` bags 1 and 3, `journey.api.test.ts` "takes a blood type from the laboratory only".*
+- [x] **26** Tubes travel, bags stay, and the drive adds up (D35 to D37). *A missing, unfit or unknown tube is caught; no bag enters testing without a received tube (the database refuses it); one full drive adds up in `journey.api.test.ts` "custody" and in `e2e/journey.spec.ts`.*
+- [x] **27** Centre and laboratory completed: one sheet for many tubes, one signature for many bags, labels, disposal at the centre. *A wrong label and a label on a failed bag are refused; a second result is refused; only the database clears a bag. Same tests.*
+- [x] **28** Message composer (D38). *`campaigns.api.test.ts`: consent, rest, hold and suspension respected, checked again at sending; result wording cannot be chosen; a double press sends once.*
+- [x] **29** Drive results, where the blood is, donors who felt unwell (D40). *Same file: figures equal a hand count and every filter changes every number.*
+- [ ] **30** Hospital orders, only if KBBF brings hospitals into scope (Q7)
+
+**Still open, none of it stops testing:** the real RBTC procedure (D39) · crossmatch (Q3) · a second blood group reading (Q4) · a second approval for large sends (Q5) · rapid tests at the drive (Q6) · a fluent reader for the new Swahili.
 
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

@@ -48,7 +48,9 @@ Database codes: `KB001` locked → 409 · `KB002` wrong state → 409 · `KB003`
 | Route | Notes |
 |---|---|
 | `GET /nurse/events` · `/nurse/events/{id}/dashboard` · `/offline-pack` | |
-| `POST /events/{id}/check-ins` | By reference, QR or booking. Assigns the queue number. |
+| `POST /events/{id}/link` | Sends one person the registration link, by text or email |
+| `POST /events/{id}/reactions` | A donor felt unwell: what happened, what was done |
+| `POST /events/{id}/check-ins` | By reference, ID or booking. Assigns the queue number. |
 | `POST /events/{id}/walk-ins` | Existing donor, or short registration |
 | `POST /queue/{id}/start` · `/release` · `/questionnaire` | Start needs `acknowledgeDeferral` with a note when one is active |
 | `POST /queue/{id}/outcome` | Readings and decision together, one transaction |
@@ -65,13 +67,17 @@ Database codes: `KB001` locked → 409 · `KB002` wrong state → 409 · `KB003`
 | `POST /handovers/{id}/receipt` | Scanned IDs and per-bag condition. The server compares both count and identity. |
 | `POST /bags/{id}/storage` or batch | Temperature rule |
 | `GET /srbtc/storage` | Filters: type, fridge, days left |
-| `GET /srbtc/requests` · `POST /srbtc/transfers` | Oldest first; skipping near-expiry bags needs confirmation |
+| `POST /srbtc/samples` | The bags whose tubes are leaving, and for which laboratory. Skipping near-expiry bags needs confirmation |
+| `POST /srbtc/bags/{bag}/label` · `/confirm-disposal` | The number and type read from the label must match. Disposal only of a rejected or expired bag |
+| `GET /srbtc/drives` · `GET /admin/tally` | Every bag of each drive, in one place each |
 
 ## Regional lab (`RBTC`, own centre)
 | Route | Notes |
 |---|---|
 | `GET /rbtc/inbound` · `POST /rbtc/receipts` | From a drive or a sub-regional centre |
-| `POST /rbtc/transfer-requests` | Type and quantity |
+| `POST /rbtc/samples/{id}/receipt` | Every tube marked good, unfit (with a reason) or missing. Good ones go to testing |
+| `POST /rbtc/results/batch` | One test, many tubes. All are saved or none |
+| `POST /rbtc/results/sign-off` | The signer's own results for many bags. Asks for the password again |
 | `POST /rbtc/queue` · `GET /rbtc/queue` · `/rbtc/queue/next` | Soonest expiry first |
 | `POST /bags/{id}/results` · `PATCH /results/{id}` | Edit only before sign-off, own results |
 | `POST /results/{id}/repeat` | For inconclusive |
@@ -100,3 +106,11 @@ Any non-GET by the Permanent Secretary or with a KNBTS key returns 403 and is lo
 
 ## Live events
 `GET /api/v1/stream` sends `{topic, id}` for topics the role may see: `queue:{event}`, `inbound:{centre}`, `lab:{centre}`, `alerts`, `inventory`. It never carries names or results.
+
+## Messages to many donors, and drive results
+| Endpoint | Notes |
+|---|---|
+| `GET /admin/campaigns` | Approved kinds, drives to choose from, what was sent and how many booked |
+| `POST /admin/campaigns/preview` · `/test` | Numbers and wording; a test to yourself |
+| `POST /admin/campaigns` | Sends. `people` must equal what was previewed. Asks for the password again |
+| `GET /oversight/drives?from&to&county&sub` | Registered, came, gave, beside a year earlier, and where the blood is |

@@ -4,21 +4,22 @@
 **Built from:** PRD and permissions v1.0, Data Model v1.0, Workflow Specification v1.0, the role flowcharts, the organisation chart, and a study of iamkenyanbyblood.org.
 
 ## What we are building
-One web application with seven doors. Donors register, book a drive, and follow their donation. Nurses screen and collect, even without signal. Sub-regional centres store and dispatch. Regional labs test and sign off. KBBF runs it all. KNBTS and the Permanent Secretary see the national picture. Every bag can be traced from donor to result, and nobody can skip a step.
+One web application with seven doors. Donors register, book a drive, and follow their donation. Nurses screen and collect, even without signal. Sub-regional centres keep the blood, send its sample tubes and label what passes. Regional labs test and sign off. KBBF runs it all. KNBTS and the Permanent Secretary see the national picture. Every bag can be traced from donor to result, and nobody can skip a step.
 
 ## Read in this order
 | File | Answers |
 |---|---|
 | [01 Product and decisions](01-product-and-decisions.md) | Who uses it, what is in scope, where the source documents disagree and what we chose |
 | [02 Architecture](02-architecture.md) | How the pieces fit, scale and recover |
-| [03 Database](03-database.md) | Tables, state machines, jobs. Real SQL in [schema.sql](schema.sql), proven by [schema.test.sql](schema.test.sql) |
+| [03 Database](03-database.md) | Tables, state machines, jobs. Real SQL in [db/migrations](../../db/migrations), proven by [core.test.sql](../../db/tests/core.test.sql) |
 | [04 API](04-api.md) | Every endpoint, its permission and its errors |
 | [05 Security](05-security.md) | Logins, sessions, roles, privacy, threats |
 | [06 Design system](06-design-system.md) | The website's colours, type, buttons and sections, turned into components |
 | [07 Screens and flows](07-screens-and-flows.md) | Every screen, every button, and what each button does |
 | [08 Build phases](08-build-phases.md) | The order of work and what "done" means |
 | [09 Traceability](09-traceability.md) | Every PRD requirement mapped to a screen, a phase and a test |
-| [11 Centres and laboratory release](11-centres-and-lab-release.md) | What comes next, from the drive to safe stock. Waiting for approval |
+| [11 Centres and laboratory release](11-centres-and-lab-release.md) | The analysis behind phases 25 to 30, from the drive to safe stock |
+| [Guide](../guide/README.md) | How the finished system works: whole system, each feature, each user |
 
 ## The five ideas that hold it together
 1. **The database protects the patient.** A bag cannot reach inventory without six signed passes, even if the application has a bug. This is already working SQL, not an intention.

@@ -3,7 +3,7 @@ import { addDays } from '@kbbf/shared';
 import { ANSWERS, GOOD, type Kit, boot, madeUp, uuid, world } from './kit.js';
 const P1 = madeUp();
 let k: Kit, w: Awaited<ReturnType<typeof world>>; beforeAll(async () => { k = await boot(); w = await world(k); }); afterAll(() => k.close());
-const bag = (id: string, q: string, o = {}) => ({ bag_id: id, queue_entry_id: q, volume_ml: 450, collection_time: new Date().toISOString(), blood_type: 'O+', entry_method: 'SCANNED', ...o });
+const bag = (id: string, q: string, o = {}) => ({ bag_id: id, queue_entry_id: q, volume_ml: 450, collection_time: new Date().toISOString(), entry_method: 'SCANNED', ...o });
 
 describe('a donor gives blood', () => {
   it('from registering at the drive to the donor card and the centre, each person doing only their own part', async () => {
@@ -25,7 +25,7 @@ describe('a donor gives blood', () => {
     // the bag adds up at the destination at once
     const before = (await w.srbtc.call('GET', '/srbtc/home')).body.coming; expect(before.tally.at_drives).toBe(0); expect(before.drives.find((x: any) => x.event_id === ev).bags).toBeNull();
     expect((await w.phleb.call('POST', u('/bags'), bag('MOB000001', q))).body).toEqual({ bag_id: 'MOB000001', bags: 1 });
-    const now = (await w.srbtc.call('GET', '/srbtc/home')).body; expect(now.coming.tally.at_drives).toBe(1); expect(now.coming.drives.find((x: any) => x.event_id === ev)).toMatchObject({ bags: 1, ml: 450, types: { 'O+': 1 } }); expect(now.bags).toEqual([]); expect((await w.rbtc.call('GET', '/rbtc/home')).body.coming.tally.at_drives).toBe(0);
+    const now = (await w.srbtc.call('GET', '/srbtc/home')).body; expect(now.coming.tally.at_drives).toBe(1); expect(now.coming.drives.find((x: any) => x.event_id === ev)).toEqual(expect.objectContaining({ bags: 1, ml: 450 })); expect(now.bags).toEqual([]); expect((await w.rbtc.call('GET', '/rbtc/home')).body.coming.tally.at_drives).toBe(0);
     // the donor card goes to the inbox and shows in the app
     const m = await k.sys((tx) => tx`select channel, status, params from bms.notifications where template_key='donor.card' and recipient_donor_id=${d.id} order by channel::text`); expect(m.map((x: any) => x.channel).sort()).toEqual(['EMAIL', 'IN_APP', 'SMS']); expect((await d.me.call('GET', '/me/messages')).raw).toContain('Your donor card is ready');
     // closing hands the bags over by itself

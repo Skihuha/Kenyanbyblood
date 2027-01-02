@@ -1,4 +1,4 @@
-import { type BagStatus, compareBags, nairobiDate, addDays } from '@kbbf/shared';
+import { type BagStatus, type Role, compareBags, nairobiDate, addDays } from '@kbbf/shared';
 import { type C, Fail } from './http.js';
 import { type Row, type Tx, elevated, publish } from './db.js';
 import { niceDate, tellAdmin, tellDonor, tellStaff } from './notify.js';
@@ -6,19 +6,21 @@ import { niceDate, tellAdmin, tellDonor, tellStaff } from './notify.js';
 /** What happens after the database has decided a bag's outcome. Never decides anything itself. */
 export async function afterOutcome(tx: Tx, bag_id: string, before: BagStatus) {
   await elevated(tx, async () => {
-    const [b] = await tx`select b.status, b.blood_type_mismatch, b.mismatch_confirmed_by, b.donor_id, b.custody_centre_id, b.expiry_date, (b.collection_time at time zone 'Africa/Nairobi')::date as day, e.event_name
-      from bms.blood_bags b join bms.drive_events e using(event_id) where bag_id=${bag_id}`;
+    const [b] = await tx`select b.status, b.blood_type_mismatch, b.mismatch_confirmed_by, b.donor_id, b.custody_centre_id, c.centre_type as holder, b.expiry_date, (b.collection_time at time zone 'Africa/Nairobi')::date as day, e.event_name
+      from bms.blood_bags b join bms.drive_events e using(event_id) join bms.centres c on c.centre_id=b.custody_centre_id where bag_id=${bag_id}`, at = b && { role: b.holder as Role, centre_id: b.custody_centre_id as string }, base = b?.holder === 'SRBTC' ? '/srbtc' : '/rbtc';
     if (!b || (b.status === before && !(b.blood_type_mismatch && !b.mismatch_confirmed_by))) return;
     if (b.status === 'IN_INVENTORY') {
       await tellDonor(tx, b.donor_id, 'donor.unit_cleared', 'ok:' + bag_id, { event_name: b.event_name, date: niceDate(b.day) }, '/me/history');
-      if (b.expiry_date <= addDays(nairobiDate(), 1)) await tellStaff(tx, [{ role: 'RBTC', centre_id: b.custody_centre_id }, { role: 'KBBF_ADMIN' }], 'staff.critical_expiry', 'crit:' + bag_id, `Bag ${bag_id} was cleared but expires within 24 hours. Dispatch it first.`, '/rbtc/stock');
+      if (b.expiry_date <= addDays(nairobiDate(), 1)) await tellStaff(tx, [at!, { role: 'KBBF_ADMIN' }], 'staff.critical_expiry', 'crit:' + bag_id, `Bag ${bag_id} was cleared but expires within 24 hours. Use it first.`, base + '/stock');
+      if (b.holder === 'SRBTC') await tellStaff(tx, [at!], 'staff.result', 'res:' + bag_id, `Bag ${bag_id} passed. Print its label now.`, '/srbtc/stock');
     } else if (b.status === 'REJECTED') {
+      if (b.holder === 'SRBTC' && before !== 'IN_INVENTORY') await tellStaff(tx, [at!], 'staff.result', 'res:' + bag_id, `Bag ${bag_id} must not be used. Take it out of the fridge and dispose of it.`, '/srbtc/disposal', true);
       const [s] = await tx`select value from bms.settings where key='display'`;
       await tellDonor(tx, b.donor_id, 'donor.unit_unusable', 'un:' + bag_id, { event_name: b.event_name, health_line: s!.value.health_line }, '/me/history');
-      if (before === 'IN_INVENTORY') await tellStaff(tx, [{ role: 'RBTC', centre_id: b.custody_centre_id }, { role: 'KBBF_ADMIN' }], 'admin.recall', 'recall:' + bag_id, `RECALL: bag ${bag_id} was withdrawn from stock after a corrected result. Remove it now.`, '/rbtc/disposal', true);
+      if (before === 'IN_INVENTORY') await tellStaff(tx, [at!, { role: 'KBBF_ADMIN' }], 'admin.recall', 'recall:' + bag_id, `RECALL: bag ${bag_id} was withdrawn from stock after a corrected result. Remove it now.`, base + '/disposal', true);
       const others = await tx`select count(*)::int n from bms.blood_bags where donor_id=${b.donor_id} and bag_id<>${bag_id} and status in ('IN_INVENTORY','CLEARED')`;
       await tellAdmin(tx, 'admin.follow_up', 'follow:' + bag_id, `A donor needs medical follow-up.${others[0]!.n ? ` They have ${others[0]!.n} other unit(s) in stock to review.` : ''}`, '/admin/people?view=follow-up');
-    } else if (b.blood_type_mismatch) await tellAdmin(tx, 'admin.type_mismatch', 'type:' + bag_id, `Bag ${bag_id}: the lab blood type differs from the record. It waits for your confirmation.`, '/admin/discrepancies');
+    } else if (b.blood_type_mismatch) await tellAdmin(tx, 'admin.type_mismatch', 'type:' + bag_id, `Bag ${bag_id}: the laboratory blood type differs from the one a laboratory confirmed for this donor before. It waits for your confirmation.`, '/admin/discrepancies');
     await publish(tx, 'inventory');
   });
 }
@@ -70,18 +72,18 @@ export async function inbound(tx: Tx, centre: string, kind: Source) {
   return kind === 'handover'
     ? tx`select h.handover_id as id, 'handover' as source, e.event_name as origin, e.county, h.bag_count_logged, h.handover_time as sent_at, null::timestamptz as expected_arrival, h.deposited_note, h.discrepancy_flagged, h.receipt_confirmed, h.receipt_confirmed_at, h.bag_count_received, u.full_name as sent_by,
         exists(select 1 from bms.discrepancies d where d.handover_id=h.handover_id and d.status<>'RESOLVED') as held,
-        (select coalesce(json_agg(json_build_object('bag_id',b.bag_id,'blood_type',b.blood_type,'volume_ml',b.volume_ml,'status',b.status) order by b.bag_id),'[]') from bms.drive_handover_bags x join bms.blood_bags b using(bag_id) where x.handover_id=h.handover_id) as bags
+        (select coalesce(json_agg(json_build_object('bag_id',b.bag_id,'volume_ml',b.volume_ml,'status',b.status) order by b.bag_id),'[]') from bms.drive_handover_bags x join bms.blood_bags b using(bag_id) where x.handover_id=h.handover_id) as bags
         from bms.drive_handovers h join bms.drive_events e using(event_id) join bms.users u on u.user_id=h.nurse_id where h.destination_id=${centre} order by h.receipt_confirmed, h.handover_time desc limit 100`
     : tx`select t.transfer_id as id, 'transfer' as source, cs.name as origin, cs.county, t.bag_count_logged, t.transfer_time as sent_at, t.expected_arrival, null as deposited_note, t.discrepancy_flagged, t.receipt_confirmed, t.receipt_confirmed_at, t.bag_count_received, u.full_name as sent_by,
         exists(select 1 from bms.discrepancies d where d.transfer_id=t.transfer_id and d.status<>'RESOLVED') as held,
-        (select coalesce(json_agg(json_build_object('bag_id',b.bag_id,'blood_type',b.blood_type,'volume_ml',b.volume_ml,'status',b.status) order by b.bag_id),'[]') from bms.srbtc_transfer_bags x join bms.blood_bags b using(bag_id) where x.transfer_id=t.transfer_id) as bags
+        (select coalesce(json_agg(json_build_object('bag_id',b.bag_id,'volume_ml',b.volume_ml,'status',b.status) order by b.bag_id),'[]') from bms.srbtc_transfer_bags x join bms.blood_bags b using(bag_id) where x.transfer_id=t.transfer_id) as bags
         from bms.srbtc_transfers t join bms.centres cs on cs.centre_id=t.srbtc_centre_id join bms.users u on u.user_id=t.transfer_agent_id where t.rbtc_centre_id=${centre} order by t.receipt_confirmed, t.transfer_time desc limit 100`;
 }
 
 /** Bags add up here from the moment they are recorded at a drive (D15). "Coming" is never "received": the centre still counts them in. */
 export async function coming(tx: Tx, centre: string) {
-  const drives = await tx`select e.event_id, e.event_name, e.event_date, e.start_time, e.end_time, e.venue_name, e.county, e.status, e.target_bag_count, x.bags, x.ml, x.last_at, x.types
-    from bms.drive_events e left join (select event_id, sum(n)::int bags, sum(ml)::int ml, max(last_at) last_at, json_object_agg(t,n) types from (select event_id, coalesce(blood_type::text,'?') t, count(*) n, sum(volume_ml) ml, max(collection_time) last_at from bms.blood_bags where custody_centre_id=${centre} and status='COLLECTED' group by 1,2) y group by 1) x using(event_id)
+  const drives = await tx`select e.event_id, e.event_name, e.event_date, e.start_time, e.end_time, e.venue_name, e.county, e.status, e.target_bag_count, x.bags, x.ml, x.last_at
+    from bms.drive_events e left join (select event_id, count(*)::int bags, sum(volume_ml)::int ml, max(collection_time) last_at from bms.blood_bags where custody_centre_id=${centre} and status='COLLECTED' group by 1) x using(event_id)
     where e.nearest_centre_id=${centre} and (x.bags>0 or (e.status='ACTIVE' and e.event_date between bms.today() and bms.today()+14)) order by e.event_date, e.start_time`;
   const [t] = await tx`select count(*) filter (where status='COLLECTED')::int at_drives, count(*) filter (where status='IN_TRANSIT')::int on_the_way from bms.blood_bags where custody_centre_id=${centre}`;
   const [r] = await tx`select coalesce(sum(bag_count_received),0)::int n from bms.drive_handovers where destination_id=${centre} and receipt_confirmed and receipt_confirmed_at>=date_trunc('month',bms.today())`;

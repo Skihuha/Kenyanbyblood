@@ -1,5 +1,7 @@
 # 11 · From the drive to safe stock: centres and laboratory release
 
+> **Status, 2 January 2027: approved and built, phases 25 to 29.** KBBF answered: only the tubes go to the RBTC and the SRBTC keeps the bags (Q1, design B); bag and tubes carry the same number and nobody enters a tube (Q2). The decisions are D34 to D40 in [01](01-product-and-decisions.md), and the finished steps are described in [docs/guide](../guide/README.md). Where this plan says otherwise, they win. Three things here were **not** built, because KBBF asked for less work at the drive or because a clinician must decide: scanning each tube, removing crossmatch (Q3), and a second blood group reading (Q4).
+
 **Status:** plan for KBBF to approve, 2 January 2027. Nothing here is built unless it says "built".
 **Asked for:** carry the bag on from the phlebotomist to the SRBTC and RBTC, stop asking for blood type before the laboratory, and bring over the best of the earlier demo without changing much.
 
@@ -133,8 +135,8 @@ Phase 28 depends on none of 25 to 27 and can move earlier.
 ## 10. Questions
 | # | Question | Who | Our suggestion |
 |---|---|---|---|
-| **Q1** | Do bags go to the RBTC, or only tubes? The same everywhere? | SRBTC and RBTC managers | Expect tubes only; confirm on a visit |
-| **Q2** | How many tubes, which kinds, how labelled, kept how long? | RBTC manager | Donation number on every tube |
+| **Q1** ✔ | Do bags go to the RBTC, or only tubes? The same everywhere? | SRBTC and RBTC managers | **Answered: tubes only** |
+| **Q2** ✔ | How many tubes, which kinds, how labelled, kept how long? | RBTC manager | **Answered: the same number as the bag.** Kinds, and how long tubes are kept, wait for the written procedure |
 | **Q3** | Remove crossmatch from clearing a bag? (D4) | Medical advisor | Yes |
 | **Q4** | Must two people, or two methods, agree on blood group? | Medical advisor | Yes, above all for first-time donors |
 | **Q5** | Who may send messages to many donors? Does a second person approve? | KBBF | Administrators; a second approval above a number you choose |

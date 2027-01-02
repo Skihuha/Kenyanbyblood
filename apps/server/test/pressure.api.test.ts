@@ -22,7 +22,7 @@ describe('three drives on one day, 120 people', () => {
       await race(a.call('POST', at(ev, '/check-ins'), into()), b.call('POST', at(ev, '/check-ins'), into()), ['IN_QUEUE'], 'check-in'); const [e] = await sql((tx) => tx`select queue_entry_id from bms.donor_queue_entries where donor_id=${d.id}`), q = e.queue_entry_id as string;
       const won = await race(a.call('POST', at(ev, `/queue/${q}/start`)), b.call('POST', at(ev, `/queue/${q}/start`)), ['TAKEN'], 'start'), mine = won ? b : a, other = won ? a : b;
       expect((await other.call('POST', at(ev, `/queue/${q}/outcome`), GOOD)).status, 'a nurse finished a screening another nurse is holding').not.toBe(200);
-      expect((await pick(phlebs, i).call('POST', at(ev, '/bags'), { bag_id: `EARLY${String(i).padStart(4, '0')}`, queue_entry_id: q, volume_ml: 450, collection_time: new Date().toISOString(), blood_type: null, entry_method: 'SCANNED' })).body.code).toBe('NOT_CLEARED');
+      expect((await pick(phlebs, i).call('POST', at(ev, '/bags'), { bag_id: `EARLY${String(i).padStart(4, '0')}`, queue_entry_id: q, volume_ml: 450, collection_time: new Date().toISOString(), entry_method: 'SCANNED' })).body.code).toBe('NOT_CLEARED');
       const off = i % 8 === 3, key = uuid(), out = off ? { ...GOOD, hb: 11, outcome: 'DEFERRED', reason: 'Low haemoglobin', until: addDays(w.today, 30) } : GOOD, r = await Promise.all([1, 2, 3].map(() => mine.call('POST', at(ev, `/queue/${q}/outcome`), out, { key }))); expect(codes(r), 'three presses of one outcome').toEqual(['OK']);
       if (off) deferred++; else units.push({ ev, q, donor: d.id, bag: `PRESS${String(++n).padStart(5, '0')}` });
     });
@@ -30,7 +30,7 @@ describe('three drives on one day, 120 people', () => {
   }, 90_000);
 
   it('phlebotomists: one bag for one person, one person for one bag, whoever is quickest', async () => {
-    const body = (u: Unit, bag = u.bag) => ({ bag_id: bag, queue_entry_id: u.q, volume_ml: 450, collection_time: new Date().toISOString(), blood_type: null, entry_method: 'SCANNED' });
+    const body = (u: Unit, bag = u.bag) => ({ bag_id: bag, queue_entry_id: u.q, volume_ml: 450, collection_time: new Date().toISOString(), entry_method: 'SCANNED' });
     expect((await nurses[0]!.call('POST', at(units[0]!.ev, '/bags'), body(units[0]!))).body.code, 'a nurse collected blood').toBe('FORBIDDEN');
     // every pair of neighbours first tries to use one label for two people
     const pairs = units.map((u, i) => [u, units[i + 1]] as const).filter((_, i) => i % 2 === 0);
@@ -46,7 +46,7 @@ describe('three drives on one day, 120 people', () => {
 
   it('someone cleared at two drives before either took blood is recorded twice, and KBBF is told', async () => {
     const d = await k.donor({ sex: 'M' }), a = await w.drive(), b = await w.drive(), qs: string[] = []; for (const ev of [a, b]) { const q = (await w.nurse.call('POST', at(ev, '/check-ins'), { queue_entry_id: uuid(), donor_ref: d.ref })).body.queue_entry_id; expect((await w.nurse.call('POST', at(ev, `/queue/${q}/outcome`), GOOD)).status).toBe(200); qs.push(q); }
-    for (const [i, ev] of [a, b].entries()) expect((await w.phleb.call('POST', at(ev, '/bags'), { bag_id: `BOTH0000${i}`, queue_entry_id: qs[i], volume_ml: 450, collection_time: new Date().toISOString(), blood_type: null, entry_method: 'SCANNED' })).status).toBe(200); expect(await told('admin.rest_period')).toBe(1); extra = 2;
+    for (const [i, ev] of [a, b].entries()) expect((await w.phleb.call('POST', at(ev, '/bags'), { bag_id: `BOTH0000${i}`, queue_entry_id: qs[i], volume_ml: 450, collection_time: new Date().toISOString(), entry_method: 'SCANNED' })).status).toBe(200); expect(await told('admin.rest_period')).toBe(1); extra = 2;
   });
 
   it('closing and handing over: two nurses finish at once, and nothing goes twice', async () => {
@@ -62,7 +62,7 @@ describe('three drives on one day, 120 people', () => {
     stored = hand.flatMap((x) => x.bags); const half = Math.ceil(stored.length / 2), put = (l: string[]) => w.srbtc.call('POST', '/srbtc/storage', { bag_ids: l, fridge_unit_id: 'FRIDGE-01', temperature: 4 }); await k.sys((tx) => tx`update bms.fridge_units set slots=500 where fridge_unit_id='FRIDGE-01'`); const s = await Promise.all([put(stored.slice(0, half)), put(stored.slice(0, half)), put(stored.slice(half))]); expect(ok(s), JSON.stringify(s.map((x) => x.body)).slice(0, 300)).toHaveLength(2);
   }, 60_000);
 
-  it('dispatch: a bag cannot be on two vans', async () => { const send = () => { const id = uuid(); return w.srbtc.call('POST', '/srbtc/transfers', { transfer_id: id, request_id: null, rbtc_centre_id: w.lab, bag_ids: stored, expected_arrival: null, confirm_skip: true }).then((r) => ({ ...r, id })); }; const r = await Promise.all([send(), send()]), won = r.filter((x) => x.status === 200); expect(won, JSON.stringify(r.map((x) => x.body)).slice(0, 300)).toHaveLength(1); const got = await Promise.all([1, 2].map(() => w.rbtc.call('POST', `/rbtc/transfers/${won[0]!.id}/receipt`, { bag_ids: stored }))); expect(ok(got).filter((x) => x.body.matched)).toHaveLength(1); atLab = stored; expect((await w.rbtc.call('POST', '/rbtc/queue', { bag_ids: atLab })).status).toBe(200); }, 60_000);
+  it('samples: the tubes of a bag cannot be in two boxes', async () => { const send = () => { const id = uuid(); return w.srbtc.call('POST', '/srbtc/samples', { delivery_id: id, rbtc_centre_id: w.lab, bag_ids: stored, confirm_skip: true }).then((r) => ({ ...r, id })); }; const r = await Promise.all([send(), send()]), won = r.filter((x) => x.status === 200); expect(won, JSON.stringify(r.map((x) => x.body)).slice(0, 300)).toHaveLength(1); const got = await Promise.all([1, 2].map(() => w.rbtc.call('POST', `/rbtc/samples/${won[0]!.id}/receipt`, { good: stored }))); expect(ok(got)).toHaveLength(1); expect(ok(got)[0]!.body.testing).toBe(stored.length); atLab = stored; }, 60_000);
 
   it('the laboratory: 105 bags tested side by side, and only clean ones reach the stock', async () => {
     const bad = new Set(atLab.filter((_, i) => i % 12 === 5)); await all(atLab, async (bag, i) => { const by = i % 2 ? w.rbtc : w.rbtc2, not = i % 2 ? w.rbtc2 : w.rbtc, ids: string[] = []; for (const t of TESTS) { const body = { test_type: t, result: bad.has(bag) && t === TESTS[i % 4] ? 'FAIL' : 'PASS', ...(t === 'BLOOD_GROUP' ? { lab_blood_type: pick(['O+', 'A+', 'B+', 'O-'], i) } : {}) }, r = await Promise.all([1, 2].map(() => by.call('POST', `/rbtc/bags/${bag}/results`, body))); expect(ok(r), `${t} saved twice: ${JSON.stringify(r.map((x) => x.body))}`).toHaveLength(1); ids.push(ok(r)[0]!.body.result_id); if (t === 'HIV') expect((await by.call('POST', `/rbtc/bags/${bag}/sign-off`, { result_ids: ids })).body?.status, 'published after one test').not.toBe('IN_INVENTORY'); }

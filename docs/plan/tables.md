@@ -26,9 +26,13 @@ Schema `bms`, 41 tables. People never touch it directly: the app reads through t
 | **Centres** | `centres` | SRBTC and RBTC centres |
 | | `fridge_units` | Their fridges |
 | | `srbtc_storage` | Which bag is in which fridge |
-| | `srbtc_transfers` | Deliveries from an SRBTC to an RBTC |
+| | `sample_deliveries` | Sample tubes from an SRBTC to an RBTC |
+| | `sample_delivery_bags` | Each bag whose tubes are in the box: good, unfit or missing |
+| | `donor_reactions` | Donors who felt unwell after giving |
+| | `campaigns` | Messages to many donors: who was chosen, by whom, how many |
+| | `srbtc_transfers` | Whole bags sent in the past. No longer used |
 | | `srbtc_transfer_bags` | The bags in each |
-| | `transfer_requests` | Blood a laboratory asked for |
+| | `transfer_requests` | Blood a laboratory asked for. No longer used |
 | | `rbtc_receipts` | Bags received by a laboratory |
 | **Laboratory** | `test_catalogue` | The six tests |
 | | `lab_test_results` | Results and signatures |

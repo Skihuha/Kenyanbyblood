@@ -6,7 +6,7 @@ import { type Kit, boot, uuid } from './kit.js';
 const N = 'NURSE', H = 'PHLEBOTOMIST', S = 'SRBTC', L = 'RBTC', A = 'KBBF_ADMIN', K = 'KNBTS', P = 'PS_OVERSIGHT', D = 'DONOR';
 const MATRIX: [RegExp, Role[]][] = [
   [/^\S+ \/donor\//, [D]], [/^(GET|POST) \/me\/|^POST \/auth\/password\/(change|set)$/, [D, N, H, S, L, A, K, P]],
-  [/^GET \/nurse\/records$/, [N]], [/^GET \/phlebotomy\/records$/, [H]], [/^GET \/nurse\//, [N, H, A]], [/^POST \/nurse\/events\/:id\/join$/, [N, H]], [/^POST \/nurse\/events\/:id\/(check-ins|walk-ins)$/, [N]],
+  [/^GET \/nurse\/records$/, [N]], [/^GET \/phlebotomy\/records$/, [H]], [/^GET \/nurse\//, [N, H, A]], [/^POST \/nurse\/events\/:id\/join$/, [N, H]], [/^POST \/nurse\/events\/:id\/(check-ins|walk-ins)$/, [N]], [/^POST \/nurse\/events\/:id\/link$/, [N, A]], [/^POST \/nurse\/events\/:id\/reactions$/, [N, H, A]],
   [/^\S+ \/nurse\/events\/:id\/queue\//, [N, A]], [/^\S+ \/nurse\/events\/:id\/bags/, [H, A]], [/^POST \/nurse\/events\/:id\/(close|handovers)$/, [N, H, A]], [/^POST \/bags\/next-id$/, [H, A]], [/^GET \/bags\//, [N, H, S, L, A]],
   [/^\S+ \/srbtc\//, [S]], [/^\S+ \/rbtc\//, [L]], [/^\S+ \/drives/, [A, K]], [/^GET \/oversight/, [A, K, P]], [/^\S+ \/admin\//, [A]],
 ];

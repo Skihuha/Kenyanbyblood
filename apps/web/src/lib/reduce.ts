@@ -11,7 +11,7 @@ export function applyNurse(state: Any, ops: Op[], user: { user_id: string; full_
     else if (e && o.kind === 'release') Object.assign(e, { screening_status: 'PENDING', nurse_id: null, unsent: true });
     else if (e && o.kind === 'nothere') Object.assign(e, { arrived_at: null, queue_number: null, self_arrived: false, unsent: true });
     else if (e && o.kind === 'answers') Object.assign(e, { answers: b.answers, answers_at: o.at, flags: Object.entries(b.answers).filter(([, v]) => v !== 'no').map(([k]) => k), unsent: true });
-    else if (e && o.kind === 'outcome') Object.assign(e, { screening_status: b.outcome, nurse_id: user.user_id, nurse_name: user.full_name, deferral_reason: b.reason ?? null, deferred_to: b.until ?? null, onsite_blood_type: b.blood_type ?? null, cleared_at: b.outcome === 'CLEARED' ? o.at : null, unsent: true });
+    else if (e && o.kind === 'outcome') Object.assign(e, { screening_status: b.outcome, nurse_id: user.user_id, nurse_name: user.full_name, deferral_reason: b.reason ?? null, deferred_to: b.until ?? null, cleared_at: b.outcome === 'CLEARED' ? o.at : null, unsent: true });
     else if (e && o.kind === 'reverse') Object.assign(e, { screening_status: 'DEFERRED', deferral_reason: b.reason, deferred_to: b.until, unsent: true });
     else if (o.kind === 'bag') { const x = entry(b.queue_entry_id); if (x) Object.assign(x, { screening_status: 'COLLECTED', unsent: true }); if (!s.bags.some((g: Any) => g.bag_id === b.bag_id)) { s.bags.push({ ...b, status: 'COLLECTED', handover_id: null, nurse_name: user.full_name, unsent: true }); s.event.actual_bag_count++; } }
     else if (o.kind === 'bagedit') { const x = s.bags.find((g: Any) => o.url.endsWith('/' + g.bag_id)); if (x) Object.assign(x, b, { unsent: true }); }

@@ -59,7 +59,7 @@ db/{migrations,tests}   e2e/   scripts/   docs/plan/   render.yaml   .github/wor
 - The encryption key cannot be exported from the browser and is destroyed at logout. Logout is refused while unsynced work exists, unless an admin code is given. This protects a lost, locked device; it does not protect one that is unlocked and signed in.
 - Sync runs oldest first, stops a chain at its first failure, and continues other chains.
 - Outcomes: **accepted**; **already done** (retry); **needs a fix** (nurse sees what and why); **conflict** (both versions kept in `discrepancies`, admin alerted).
-- An offline walk-in lookup matches the donor reference by QR. A national ID typed offline is resolved on sync.
+- An offline walk-in lookup matches the donor reference. A national ID typed offline is resolved on sync.
 - The record counts as handed over only after sync. The screen shows "Saved on this device" until then, never "Sent".
 - If the 30 minutes lapse while offline, the nurse signs in again before sync. Nothing queued is lost.
 - iOS may clear stored data for sites that are not installed. Nurses install the app to the home screen, and the app requests persistent storage and warns if refused.
