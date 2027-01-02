@@ -72,7 +72,7 @@ export function seek(T0){let t=T0;const F=T0>=32&&T0<32+LEN;if(T0>=32+LEN)t=T0-L
   // 2 to 6: the studio
   if(F)return follow(T0);const inStudio=(t>=3.06&&t<13.42)||(t>=26.52&&t<32.0);
   if(inStudio){st.fl.forEach(([o])=>o.visible=false);st.hero.visible=st.mk.visible=st.give.g.visible=false;st.ph.visible=true;st.s.floor.position.y=t<29.5?Math.min(FL,star?.FY??FL):FL;const p=st.ph;let x=0,y=0,z=0,ry=0,rx=0,rz=0;
-    if(t<13.42&&!window.NOSTAR){star.first(t);st.hand.setFromMatrixPosition(star.hp.matrixWorld)}
+    if(t<13.42&&!window.NOSTAR){star.first(t);star.hp.updateWorldMatrix(true,false);st.hand.setFromMatrixPosition(star.hp.matrixWorld)}
     if(t<13.42){const g=spring(t,4.3,1.35,.72),e=clamp(g),h=st.hand;p.visible=t>4.3;x=lerp(h.x,pick(-5.45,-2.45,-2.45),g);y=lerp(h.y,PY,g)+.06*Math.sin(t*1.4)*e;z=lerp(h.z-.4,0,e);ry=pick(.2,.13,.13)+.04*Math.sin(t*.9)-(1-e)*.9;rx=-.02;p.scale.setScalar(lerp(.12,PS,g));
       const out=P(t,13.02,13.42,ez.in);z=out*9;x-=out*3}
     else if(t<29.55){const q=spring(t,26.6,1.4,.62);x=pick(4.6,2.2,2.2);y=lerp(PY-15,PY,q)+.06*Math.sin(t*1.5);ry=pick(-.34,-.12,-.12)+.1*Math.sin(t*.8)-(1-q)*1.6;rx=.02;p.scale.setScalar(PS);const o=P(t,29.1,29.55,ez.in);y+=o*15;ry-=o*1.2}else p.visible=false;
