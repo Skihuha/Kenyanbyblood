@@ -141,5 +141,15 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
 
+## Phases 25 to 30 · From the drive to safe stock
+Plan, questions and "Done when" lines: [11-centres-and-lab-release.md](11-centres-and-lab-release.md). Waiting for KBBF's approval.
+
+- [ ] **25** Blood type only from the laboratory (D34)
+- [ ] **26** Sample tubes, temperatures and a reconciliation page for each drive
+- [ ] **27** Centre and laboratory completed
+- [ ] **28** Message composer
+- [ ] **29** Drive comparison, where the blood is, donor reactions
+- [ ] **30** Hospital orders, only if KBBF brings hospitals into scope
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

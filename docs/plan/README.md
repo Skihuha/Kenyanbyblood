@@ -18,6 +18,7 @@ One web application with seven doors. Donors register, book a drive, and follow 
 | [07 Screens and flows](07-screens-and-flows.md) | Every screen, every button, and what each button does |
 | [08 Build phases](08-build-phases.md) | The order of work and what "done" means |
 | [09 Traceability](09-traceability.md) | Every PRD requirement mapped to a screen, a phase and a test |
+| [11 Centres and laboratory release](11-centres-and-lab-release.md) | What comes next, from the drive to safe stock. Waiting for approval |
 
 ## The five ideas that hold it together
 1. **The database protects the patient.** A bag cannot reach inventory without six signed passes, even if the application has a bug. This is already working SQL, not an intention.
