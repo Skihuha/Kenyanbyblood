@@ -18,7 +18,7 @@ The planned `FR-x.y` tags on tests are not in place: tests are named by what the
 | FR-3.5 summary · 3.6 digital handover | C7, C8 | 7 |
 | FR-4.1 notify · 4.2 scan receipt · 4.3 mismatch | D1, D2, F3 | 7 |
 | FR-4.4 storage · 4.5 stock update · 4.6 monitor | D3, D4 | 7 |
-| FR-4.7 select by type · 4.8 log transfer | D5. Replaced by D35: tubes are sent, by bag number, and there is no type before the result | 26 |
+| FR-4.7 select by type · 4.8 log transfer | D5. Replaced by D37: tubes are sent, by bag number, and there is no type before the result | 26 |
 | FR-5.1 notify · 5.2 receipt check · 5.3 assign | E1 to E3 | 8 |
 | FR-5.4 six results · 5.5 clear or reject · 5.7 next bag | E4 to E6 | 8 |
 | FR-5.6 notify donor on rejection | message, B6 | 8, live in 10 |

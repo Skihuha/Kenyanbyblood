@@ -1,4 +1,4 @@
--- D34: a blood type comes only from a laboratory. Nobody at a drive is asked for one any more.
+-- D36: a blood type comes only from a laboratory. Nobody at a drive is asked for one any more.
 -- Readings written down before today stay in the record (fitness_checks.onsite_blood_type, blood_bags.blood_type) but nothing reads them.
 drop function bms.set_onsite_type(uuid, bms.abo_rh);
 

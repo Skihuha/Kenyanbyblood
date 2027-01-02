@@ -46,7 +46,7 @@ route({ method: 'POST', url: '/nurse/events/:id/join', perm: 'nurse.join', body:
   const e = await drive(c); if (e.status !== 'ACTIVE') throw new Fail('DRIVE_CLOSED');
   await elevated(c.tx, () => c.tx`update bms.drive_event_nurses set joined_at=coalesce(joined_at,now()) where event_id=${e.event_id} and nurse_id=${c.user.user_id} and removed_at is null`); await ping(c);
 } });
-/** Nobody has to scan anything to join a drive (D37). The team types a phone number or an email, and the person gets the link. */
+/** Nobody has to scan anything to join a drive (D39). The team types a phone number or an email, and the person gets the link. */
 route({ method: 'POST', url: '/nurse/events/:id/link', perm: 'nurse.link', body: S.driveLink, handler: async (c) => {
   const e = await drive(c), { tx, body: b, user } = c; if (e.status !== 'ACTIVE') throw new Fail('DRIVE_CLOSED'); if (e.event_date !== nairobiDate()) throw new Fail('NOT_TODAY'); limit('link:' + user.user_id, 200, 60);
   const to = 'phone' in b ? b.phone : b.email, near = pepper(`${e.event_id}:${to}`).toString('hex').slice(0, 24); // only a keyed fingerprint, never the address; the worker clears the address after sending

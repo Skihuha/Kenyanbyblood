@@ -1,13 +1,13 @@
 # 11 · From the drive to safe stock: centres and laboratory release
 
-> **Status, 2 January 2027: approved and built, phases 25 to 29.** KBBF answered: only the tubes go to the RBTC and the SRBTC keeps the bags (Q1, design B); bag and tubes carry the same number and nobody enters a tube (Q2). The decisions are D34 to D40 in [01](01-product-and-decisions.md), and the finished steps are described in [docs/guide](../guide/README.md). Where this plan says otherwise, they win. Three things here were **not** built, because KBBF asked for less work at the drive or because a clinician must decide: scanning each tube, removing crossmatch (Q3), and a second blood group reading (Q4).
+> **Status, 2 January 2027: approved and built, phases 25 to 29.** KBBF answered: only the tubes go to the RBTC and the SRBTC keeps the bags (Q1, design B); bag and tubes carry the same number and nobody enters a tube (Q2). The decisions are D36 to D42 in [01](01-product-and-decisions.md), and the finished steps are described in [docs/guide](../guide/README.md). Where this plan says otherwise, they win. Three things here were **not** built, because KBBF asked for less work at the drive or because a clinician must decide: scanning each tube, removing crossmatch (Q3), and a second blood group reading (Q4).
 
 **Status:** plan for KBBF to approve, 2 January 2027. Nothing here is built unless it says "built".
 **Asked for:** carry the bag on from the phlebotomist to the SRBTC and RBTC, stop asking for blood type before the laboratory, and bring over the best of the earlier demo without changing much.
 
 ## 1. The short version
 1. **Most of the chain is already built.** Handover, receipt, storage, sending to the laboratory, six tests, sign-off, stock and disposal all exist. This release corrects and completes them.
-2. **Blood type comes only from the laboratory (D34).** It is asked in two places today and must go from both. Four other features quietly depend on it and must change in the same release.
+2. **Blood type comes only from the laboratory (D36).** It is asked in two places today and must go from both. Four other features quietly depend on it and must change in the same release.
 3. **The biggest gap is the sample tube.** The system follows bags only, but the laboratory tests tubes. A mixed-up tube gives a safe result to the wrong bag, and today nothing would notice.
 4. **One answer decides the design:** do bags travel to the RBTC, or do they wait at the SRBTC while only the tubes travel? We built the first. What we found about Kenya describes the second. See Q1.
 5. **From the demo:** take the message composer next, then the drive comparison. Hospital orders come after safe stock is proven.
@@ -41,7 +41,7 @@ If the two sides differ, the page is red and names the bags. Tubes get the same 
 | Cleared, rejected, expired, lost, as a share of collected | Waste, and where it happens | Counted |
 | Temperature on leaving and arriving | Cold chain | WHO: 2 to 10°C in transport, 2 to 6°C in storage [4] |
 
-## 3. Blood type leaves the drive (D34)
+## 3. Blood type leaves the drive (D36)
 | Where | Today | Change |
 |---|---|---|
 | Nurse, screening | "Onsite blood type, if tested" | Removed |

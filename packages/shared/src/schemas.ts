@@ -73,7 +73,7 @@ export const S = {
     .refine((v) => (v.hb === null) === !!v.hb_not_measured_reason, { path: ['hb'] })
     .refine((v) => v.outcome === 'CLEARED' || (v.reason && v.until), { path: ['reason'] }),
   reverse: z.object({ reason: text(500, 3), until: zDate }),
-  /** A phone that still holds older unsent work may send a blood type. It is dropped here: a type comes only from the laboratory (D34). */
+  /** A phone that still holds older unsent work may send a blood type. It is dropped here: a type comes only from the laboratory (D36). */
   bag: z.object({ bag_id: zBag, queue_entry_id: zUuid, volume_ml: z.number().int().min(50).max(700), volume_confirmed: z.boolean().default(false), collection_time: z.iso.datetime(),
     entry_method: z.enum(['SCANNED', 'MANUAL']), notes: z.string().max(500).optional(),
     onsite_tests: z.array(z.object({ name: text(60), result: z.enum(['Non-reactive', 'Reactive', 'Not clear']) })).max(6).default([]) }),
@@ -84,7 +84,7 @@ export const S = {
 
   receipt: z.object({ bag_ids: z.array(zBag).max(500), conditions: z.array(z.object({ bag_id: zBag, note: text(500, 3) })).default([]), report: z.boolean().default(false), note: z.string().max(500).optional() }),
   storage: z.object({ bag_ids: z.array(zBag).min(1).max(200), fridge_unit_id: text(50), storage_slot: z.string().max(20).optional(), temperature: z.number().min(-40).max(60), confirm_warning: z.boolean().default(false) }),
-  /** Tubes are named by the number of their bag (D36), so a list of bag numbers is a list of tubes. */
+  /** Tubes are named by the number of their bag (D38), so a list of bag numbers is a list of tubes. */
   samples: z.object({ delivery_id: zUuid, rbtc_centre_id: zUuid, bag_ids: z.array(zBag).min(1).max(500), confirm_skip: z.boolean().default(false) }),
   sampleReceipt: z.object({ good: z.array(zBag).max(500), unfit: z.array(z.object({ bag_id: zBag, note: text(500, 3) })).max(500).default([]), missing: z.array(zBag).max(500).default([]), extra: z.array(zBag).max(50).default([]) }),
   driveLink: z.union([z.object({ phone: zPhone, language: z.enum(['en', 'sw']).default('en') }), z.object({ email: zEmail, language: z.enum(['en', 'sw']).default('en') })]),

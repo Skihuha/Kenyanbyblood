@@ -1,5 +1,5 @@
--- D35: only the sample tubes travel to the regional laboratory. The bag stays in the fridge of the sub-regional centre until the result.
--- D36: a bag and its tubes carry the same number, so nobody writes a tube down. The tube is known by its bag.
+-- D37: only the sample tubes travel to the regional laboratory. The bag stays in the fridge of the sub-regional centre until the result.
+-- D38: a bag and its tubes carry the same number, so nobody writes a tube down. The tube is known by its bag.
 select set_config('app.system','on',true);
 
 alter table bms.blood_bags
@@ -86,7 +86,7 @@ create function bms.drive_tally(p_event uuid default null) returns table (event_
   where (p_event is null or e.event_id=p_event) and e.status in ('ACTIVE','COMPLETE') and e.event_date<=bms.today() and (bms.is_admin() or (bms.ctx_role() in ('SRBTC','RBTC') and e.nearest_centre_id=bms.my_centre()))
   group by e.event_id having count(b.bag_id)>0 or e.status='ACTIVE' order by e.event_date desc limit 60 $$;
 
--- ───────────── A link instead of a code to scan (D37) ─────────────
+-- ───────────── A link instead of a code to scan (D39) ─────────────
 insert into bms.notification_templates(template_key,channel,language,version,subject,body,is_active) values
  ('drive.link','SMS','en',1,null,'Karibu! Register to give blood at {event_name} on your phone: {link} You get a queue number when you finish.',true),
  ('drive.link','SMS','sw',1,null,'Karibu! Jiandikishe kuchangia damu katika {event_name} kwa simu yako: {link} Utapata nambari ya foleni ukimaliza.',false);

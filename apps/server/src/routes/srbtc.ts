@@ -33,7 +33,7 @@ route({ method: 'POST', url: '/srbtc/temperature-alarm', perm: 'srbtc.store', bo
 route({ method: 'POST', url: '/srbtc/fridge-request', perm: 'srbtc.store', body: S.note, handler: async ({ tx, user, body }) => {
   const [cn] = await tx`select name from bms.centres where centre_id=${user.centre_id}`; await tellAdmin(tx, 'admin.fridge_request', `fr:${user.centre_id}:${Date.now()}`, `${cn!.name} asks for a fridge to be added: ${body.note}`, '/admin/setup');
 } });
-/** Only the tubes leave (D35). The bags stay where they are, in the same fridge, until the laboratory has a result. */
+/** Only the tubes leave (D37). The bags stay where they are, in the same fridge, until the laboratory has a result. */
 route({ method: 'POST', url: '/srbtc/samples', perm: 'srbtc.samples', body: S.samples, handler: async ({ tx, user, body: b }) => {
   const ids = [...new Set(b.bag_ids)], today = nairobiDate(), near = (await settings(tx)).clinical.near_expiry_days;
   const bags = await tx`select bag_id, expiry_date from bms.blood_bags where bag_id in ${tx(ids)} and custody_centre_id=${user.centre_id} and status='IN_SRBTC_STORAGE' and sample_status in ('WITH_BAG','AGAIN') order by bag_id for update`; if (bags.length !== ids.length) throw new Fail('STATE');

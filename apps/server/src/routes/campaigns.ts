@@ -3,7 +3,7 @@ import { type C, Fail, limit, route } from '../http.js';
 import { type Row, type Tx, settings } from '../db.js';
 import { link, niceDate, render, templateFor } from '../notify.js';
 
-/** Messages to many donors (D38). Only wording whose key starts like this can be chosen, so no message about a result ever can. */
+/** Messages to many donors (D40). Only wording whose key starts like this can be chosen, so no message about a result ever can. */
 const KINDS = ['donor.campaign_drive', 'donor.campaign_need'] as const;
 /** A text holds 160 characters, or 153 each when it is joined from several. Any letter outside the basic set halves that. */
 export const parts = (s: string) => { const wide = /[^\n\r -~£¥§¿¡ÄÅÆÇÉÑÖØÜßàäåæèéìñòöøùü€]/.test(s), one = wide ? 70 : 160, many = wide ? 67 : 153; return s.length <= one ? 1 : Math.ceil(s.length / many); };

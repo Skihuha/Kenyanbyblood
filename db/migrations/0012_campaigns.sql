@@ -1,4 +1,4 @@
--- D38: KBBF invites donors by text or email. Who is chosen, from which approved wording, and by whom is kept for good.
+-- D40: KBBF invites donors by text or email. Who is chosen, from which approved wording, and by whom is kept for good.
 select set_config('app.system','on',true);
 create table bms.campaigns (
   campaign_id uuid primary key, template_key varchar(60) not null check (template_key ~ '^donor\.campaign_'), channel varchar(8) not null check (channel in ('SMS','EMAIL')),
@@ -64,7 +64,7 @@ begin
 end $$;
 revoke execute on function knbts_api.drive_comparison(date,date,text,text) from public; grant execute on function knbts_api.drive_comparison(date,date,text,text) to bms_knbts, bms_staff;
 
--- D34: statistics count the type the laboratory found, never an old reading from a drive
+-- D36: statistics count the type the laboratory found, never an old reading from a drive
 do $$ declare f text := pg_get_functiondef('knbts_api.statistics(date,date,text)'::regprocedure); g text := replace(f,'b.volume_ml, b.blood_type,','b.volume_ml, (select i.blood_type from bms.blood_inventory i where i.bag_id=b.bag_id) as blood_type,');
 begin if f=g then raise exception 'statistics changed shape'; end if; execute g; end $$;
 select set_config('app.system','',true);
