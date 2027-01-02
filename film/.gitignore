@@ -12,3 +12,4 @@ kenya-map.json
 *.png
 progress.txt
 package-lock.json
+mk/
