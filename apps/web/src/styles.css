@@ -64,3 +64,5 @@
   .desk :is(input, select, textarea) { font-size: .8125rem; } .desk .lucide:is([width='18'], [width='20'], [width='22']) { width: 16px; height: 16px; } .desk .lucide:is([width='24'], [width='26'], [width='28']) { width: 20px; height: 20px; }
 }
 html { scroll-padding-top: 6rem; scroll-padding-bottom: 6rem; }
+/* Room under the last line of a page, so that Mkenya's button never lies on a link */
+html.with-mkenya footer { padding-bottom: 4.5rem; }

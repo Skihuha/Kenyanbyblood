@@ -38,9 +38,10 @@ jobs:
         include:
           - { part: pages 1 of 2, tests: pages --shard=1/2 }
           - { part: pages 2 of 2, tests: pages --shard=2/2 }
-          - { part: Mkenya, tests: mkenya }
-          - { part: everything else, tests: "", skip: "pages|mkenya" }
-          - { part: inside the website, tests: folder accounts journey, url: "http://localhost:8090/bms" }
+          - { part: Mkenya, tests: mkenya.spec }
+          - { part: Mkenya's tours, tests: guide }
+          - { part: everything else, tests: "", skip: "pages|mkenya|guide" }
+          - { part: inside the website, tests: folder accounts journey guide, url: "http://localhost:8090/bms" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

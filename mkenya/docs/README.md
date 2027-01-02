@@ -95,3 +95,7 @@ Her face is not modelled by eye. `measure.py` holds about 20 points read off KBB
 
     python measure.py fit.npz
     python paint.py picture.png fit.npz
+
+## Small moving pictures (`wave`, `talk`, `point`, `cheer`, `face-still`)
+The tours and the help panel use these instead of 3D: about 200 KB each, and they move on a computer without a graphics chip. They are filmed from `mkenya.bin`. After changing the model:
+`node mkenya/loops/render.mjs <folder>` then `python mkenya/loops/pack.py <folder> apps/web/public/mkenya` (needs Pillow).

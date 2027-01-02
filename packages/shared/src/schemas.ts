@@ -127,6 +127,7 @@ export const S = {
   statistics: z.object({ from: zDate, to: zDate, county: zCounty.optional() }).refine((v) => v.to >= v.from && Date.parse(v.to) - Date.parse(v.from) < 400 * 864e5, { path: ['to'] }),
   planning: z.object({ weekly_units: z.record(zBlood, z.number().min(0).max(100000)) }),
   template: z.object({ body: text(480, 10) }),
+  mkenyaApprove: z.object({ lines: z.array(z.object({ id: text(40), en: text(240, 3), sheng: text(240, 3) })).min(1).max(200) }), mkenyaStop: z.object({ ids: z.array(text(40)).min(1).max(200) }),
   apiKey: z.object({ name: text(100, 3) }),
   closeRequest: z.object({ status: z.enum(['DONE', 'DECLINED']), response: text(500, 3) }),
 } as const;

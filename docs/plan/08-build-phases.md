@@ -141,5 +141,18 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
 
+## Phase 31 · Mkenya shows people around (D35)
+- [x] Her words in Sheng and English, as suggestions, with a page where a KBBF administrator corrects and approves them. `packages/shared/src/mkenya.ts`, `apps/server/test/mkenya.api.test.ts`
+- [x] Tours through the real screens for visitors, donors, nurses, phlebotomists, SRBTC, RBTC, KNBTS and the Permanent Secretary. `apps/web/src/guide/tours.ts`, `e2e/guide.spec.ts`
+- [x] Ask Mkenya on public and donor pages, small moments, and the day of giving blood in 3D. `apps/web/src/guide`
+- [x] Small moving pictures of her, filmed from the 3D model, so that she moves on any device. `mkenya/loops`
+- [ ] KBBF reads and approves her words: a Sheng speaker for the Sheng, the medical advisor for lines marked "About the body".
+- [ ] A trial with 5 to 10 people before everyone meets her: could they find each place alone afterwards?
+- [ ] Mkenya Diary: waits for true stories, given with permission.
+
+**Done when** every stop of every tour is found and in view at 390 and 1440; a tour sends nothing; nothing unapproved is shown; administrators have no tour; hidden stays hidden.
+
+A new or changed screen: add or correct its step in `tours.ts` and its line in `mkenya.ts`. The tour test fails when a place has gone.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

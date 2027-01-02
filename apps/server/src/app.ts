@@ -9,7 +9,7 @@ import { type Role } from '@kbbf/shared';
 import { env } from './env.js';
 import { listener, sql } from './db.js';
 import { COOKIE, mount, readSession } from './http.js';
-import './routes/auth.js'; import './routes/public.js'; import './routes/donor.js'; import './routes/nurse.js'; import './routes/srbtc.js'; import './routes/rbtc.js'; import './routes/drives.js'; import './routes/admin.js';
+import './routes/auth.js'; import './routes/public.js'; import './routes/donor.js'; import './routes/nurse.js'; import './routes/srbtc.js'; import './routes/rbtc.js'; import './routes/drives.js'; import './routes/admin.js'; import './routes/mkenya.js';
 import { knbtsApi } from './routes/oversight.js';
 
 const DIST = fileURLToPath(new URL('../../web/dist/', import.meta.url));
