@@ -41,6 +41,17 @@ describe('a donor gives blood', () => {
     expect((await w.nurse.call('POST', `/nurse/events/${ev}/queue/${a.body.queue_entry_id}/not-here`)).status).toBe(200); expect((await d.me.call('POST', '/donor/arrivals', { event_id: ev })).body.queue_number).toBe(2);
     await k.sys((tx) => tx`update bms.donors set medical_hold=true where donor_id=${d.id}`); const r = await d.me.call('POST', '/donor/arrivals', { event_id: later, answers: ANSWERS }); expect(r.body.code).toBe('CONTACT_KBBF');
   });
+  it('asks what is about today on the day, and takes no form that is incomplete or not agreed to', async () => {
+    const { feeling_well: _f, eaten_6h: _e, ...ahead } = ANSWERS, later = await w.drive({ event_date: addDays(w.today, 5) }), ev = await w.drive(), d = await k.donor({ account: true }), kept = async (e: string) => (await k.sys((tx) => tx`select answers, answer_flags from bms.donor_queue_entries where event_id=${e} and donor_id=${d.id}`))[0]!;
+    const { agreed: _g, ...unsigned } = ANSWERS; expect((await d.me.call('POST', '/donor/bookings', { event_id: later, slot_id: null, answers: unsigned })).body.code).toBe('ANSWERS_NEEDED');
+    const { pregnant_breastfeeding: _p, ...short } = ahead; expect((await d.me.call('POST', '/donor/bookings', { event_id: later, slot_id: null, answers: short })).body.code).toBe('ANSWERS_NEEDED');
+    expect((await d.me.call('POST', '/donor/bookings', { event_id: later, slot_id: null, answers: ANSWERS })).status).toBe(200); let r = await kept(later); expect(r.answers).not.toHaveProperty('feeling_well'); expect(r.answers.signed).toMatchObject({ by: 'donor' }); expect(r.answers.agreed.research).toBe(false);
+    // the day comes
+    await k.sys(async (tx) => { await tx`update bms.drive_events set event_date=bms.today() where event_id=${later}`; }); expect((await d.me.call('POST', '/donor/arrivals', { event_id: later })).body.code).toBe('ANSWERS_NEEDED'); expect((await d.me.call('POST', '/donor/arrivals', { event_id: later, answers: { feeling_well: 'yes' } })).body.code).toBe('ANSWERS_NEEDED');
+    expect((await d.me.call('POST', '/donor/arrivals', { event_id: later, answers: { feeling_well: 'yes', eaten_6h: 'no' } })).status).toBe(200); r = await kept(later); expect(r.answers).toMatchObject({ ...ANSWERS, eaten_6h: 'no' }); expect(r.answer_flags).toEqual(['eaten_6h']);
+    // without a booking the two answers alone are not enough, whatever was said at another drive
+    expect((await d.me.call('POST', '/donor/arrivals', { event_id: ev, answers: { feeling_well: 'yes', eaten_6h: 'yes' } })).body.code).toBe('ANSWERS_NEEDED');
+  });
   it('will not publish a drive without a phlebotomist, or put a nurse in that place', async () => {
     const make = (o: object) => w.admin.call('POST', '/drives', w.form(o)); const r = await make({ phlebotomist_ids: [] }); expect((await w.admin.call('POST', `/drives/${r.body.event_id}/activate`)).body.code).toBe('NEEDS_PHLEBOTOMIST'); expect((await make({ phlebotomist_ids: [w.nurse.user_id] })).body.fields).toHaveProperty('phlebotomist_ids'); expect((await make({ sub_county: 'Westlands' })).body.fields).toHaveProperty('sub_county');
   });

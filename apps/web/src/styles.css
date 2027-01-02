@@ -24,12 +24,9 @@
 }
 @layer components {
   .wrap { @apply mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8; }
-  .flag-wash { background: linear-gradient(100deg, rgb(0 102 0 / .7), rgb(255 255 255 / .3) 50%, rgb(220 36 31 / .7)), #fff; }
-  .red-wash { background: linear-gradient(135deg, #DC241F, #8A1C1A); }
+  .flag-wash { background: var(--color-mist); }
+  .red-wash { background: var(--color-red-dark); }
   .veil { background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .35) 55%, rgb(0 0 0 / .1)); }
-  .drops { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cpath d='M45 28c7 10 11 15 11 21a11 11 0 0 1-22 0c0-6 4-11 11-21z' fill='%23fff' fill-opacity='.06'/%3E%3C/svg%3E"); }
-  .squares { background-color: var(--color-mist); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Crect x='20' y='20' width='32' height='32' rx='4' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E"); }
-  .underline-draw { background: no-repeat center bottom / 100% .28em url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cpath d='M3 10C50 3 140 2 197 8' fill='none' stroke='%23DC241F' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E"); padding-bottom: .16em; }
   .num { font-variant-numeric: tabular-nums; }
   .card { @apply rounded-lg border border-line bg-white; }
   .diagonal { clip-path: polygon(0 0, 100% 0, 100% 100%, 12% 100%); }
@@ -44,13 +41,14 @@
 @keyframes menu-in { from { transform: translateY(-6px) scale(.98); opacity: 0; } } .menu-in { animation: menu-in .2s ease-out; }
 @keyframes board-in { from { transform: translateY(8px); opacity: 0; } } .board > * { animation: board-in .4s cubic-bezier(.22,1,.36,1) backwards; } .board > :nth-child(2) { animation-delay: .05s; } .board > :nth-child(n+3) { animation-delay: .1s; } .board-cell { animation: pop .4s ease-out backwards; }
 @keyframes pop { from { transform: scale(.6); } 60% { transform: scale(1.08); } } .pop { animation: pop .5s ease-out; }
+@keyframes tally { from { transform: scale(0); } 70% { transform: scale(1.15); } } .tally { animation: tally .35s ease-out backwards; transform-box: fill-box; transform-origin: center; }
 @keyframes shimmer { to { background-position: -200% 0; } } .skeleton { background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%) 0 / 200% 100%; animation: shimmer 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
 @media print { header, nav, footer, .no-print { display: none !important; } .card { box-shadow: none; break-inside: avoid; } }
 /** The staff scale. Eight sizes, set once, so that no page can drift from the others. Phones sit one step above the computer. */
 .desk { --text-xs: .75rem; --text-sm: .8125rem; --text-md: .875rem; --text-base: .9375rem; --text-lg: 1rem; --text-xl: 1.0625rem; --text-2xl: 1.25rem; --text-3xl: 1.375rem; --text-4xl: 1.5rem; --text-5xl: 1.75rem; --text-6xl: 2rem;
   --text-3xl--line-height: 1.75rem; --text-4xl--line-height: 1.875rem; --text-5xl--line-height: 2.125rem; --text-6xl--line-height: 2.375rem; --radius-xl: 8px; --radius-2xl: 8px; }
-.desk { --font-sans: 'Red Hat Text Variable', system-ui, sans-serif; } .desk body { font-size: var(--text-base); line-height: 1.5; } .desk h1, .desk h2, .desk h3 { font-weight: 600; letter-spacing: -.005em; } .desk .red-wash { background: var(--color-red-dark); } .desk .drops { background-image: none; }
+.desk { --font-sans: 'Red Hat Text Variable', system-ui, sans-serif; } .desk body { font-size: var(--text-base); line-height: 1.5; } .desk h1, .desk h2, .desk h3 { font-weight: 600; letter-spacing: -.005em; }
 /** A queue is one list with thin lines between the people in it, not a stack of boxes. */
 .desk .rows { gap: 0; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; } .desk .rows .card { border: 0; border-radius: 0; } .desk .rows > li + li { border-top: 1px solid var(--color-line); } .desk .rows a.card:hover { background: var(--color-mist); }
 @media (min-width: 64rem) {

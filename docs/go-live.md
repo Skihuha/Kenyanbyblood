@@ -40,7 +40,7 @@ Then sign in, delete `FIRST_ADMIN_PASSWORD`, and in the system: **Set-up** add t
 - A medical advisor approves the screening rules in Set-up.
 - A lawyer confirms that donor data may be stored in Ireland, and KBBF registers with the Office of the Data Protection Commissioner.
 - A fluent speaker approves the Swahili.
-- Paid Render and Supabase plans: the free ones sleep and have no daily backup. Restore a backup once, to prove that it works.
+- Paid Render and Supabase plans: the free ones have no daily backup, and free Render only stays awake through `db/keep-awake.sql`. It allows 750 hours a month for all free services together, and one that never sleeps uses 744, so keep no second free service running beside it. On the paid plan, stop the job with the line at the top of that file. Restore a backup once, to prove that it works.
 - An independent security test.
 - One pilot drive with paper beside the system, comparing every bag.
 

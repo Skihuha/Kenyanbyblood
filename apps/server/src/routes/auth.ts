@@ -1,4 +1,4 @@
-import { HOME, PERMISSIONS, type Role, S, ageOn, can, cleanPhone, errorText, questionnaireFlags } from '@kbbf/shared';
+import { HOME, PERMISSIONS, type Role, S, ageOn, can, cleanPhone, errorText, FORM_VERSION, formLeft, questionnaireFlags } from '@kbbf/shared';
 import { type C, COOKIE, Fail, Go, openSession, readSession, route, setCookie } from '../http.js';
 import { checkPassword, encrypt, hashPassword, idHash, pepper, readTicket, same, sha, sixDigits, ticket, token, weakPassword } from '../crypto.js';
 import { type Row, type Tx } from '../db.js';
@@ -151,13 +151,13 @@ route({ method: 'POST', url: '/auth/register/complete', perm: 'public', door: 's
   if ((await tx`select 1 from bms.donors where phone_number=${phone}`).length) {
     await tellAdmin(tx, 'admin.duplicate', 'dup:' + hash.toString('hex').slice(0, 16), 'Someone tried to register with a phone number that belongs to another donor. Possible duplicate account.', '/admin/people'); return refuse(c, 'PHONE_EXISTS');
   }
-  const now = new Date().toISOString();
+  const now = new Date().toISOString(); if (b.answers && formLeft(b.answers, b.sex).length) throw new Fail('ANSWERS_NEEDED');
   const [u] = await tx`insert into bms.users(role,full_name,phone_number,language) values ('DONOR',${b.first_name + ' ' + b.last_name},${phone},${b.language}) returning *`;
   await tx`select set_config('app.user_id',${u!.user_id},true)`; if (g) { if ((await tx`select 1 from bms.user_identities where provider='GOOGLE' and subject=${g.sub}`).length) throw new Fail('GOOGLE_FAILED'); await identify(tx, g, u!.user_id); c.reply.clearCookie(NEW, short); } else await setPassword(tx, u!.user_id, b.password!);
   const email = g?.email ?? (b.email || null);
   const [d] = await tx`insert into bms.donors(user_id,id_type,national_id_hash,national_id_enc,first_name,last_name,date_of_birth,sex,phone_number,phone_verified_at,email,email_unverified,county,sub_county,preferred_county,language,questionnaire_json,questionnaire_flags,consents)
     values (${u!.user_id},${b.id_type},${hash},${encrypt(b.id_number)},${b.first_name},${b.last_name},${b.date_of_birth},${b.sex},${phone},${t.checked ? tx`now()` : null},${email},${!!email && !g},${b.county},${b.sub_county ?? null},${b.county},${b.language},
-      ${tx.json(b.answers ? { questionnaire_version: 1, completed: true, answers: b.answers, at: now, by: 'donor' } : { questionnaire_version: 1, completed: false })},${b.answers ? questionnaireFlags(b.answers) : []},
+      ${tx.json(b.answers ? { form: FORM_VERSION, questionnaire_version: 1, completed: true, answers: b.answers as any, at: now, by: 'donor' } : { questionnaire_version: 1, completed: false })},${b.answers ? questionnaireFlags(b.answers, b.sex) : []},
       ${tx.json({ version: 1, at: now, processing: true, abroad: true, messages: b.consents.messages })}) returning donor_id, donor_ref`;
   await tellDonor(tx, d!.donor_id, 'donor.registered', 'reg:' + d!.donor_id, { donor_ref: d!.donor_ref, link: link('/me/card') }, '/me/card');
   await start(c, u!); return { donor_ref: d!.donor_ref, first_name: b.first_name, answered: !!b.answers };

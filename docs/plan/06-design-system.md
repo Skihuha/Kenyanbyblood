@@ -93,6 +93,12 @@ KBBF sent two reference videos and asked for their sizes, margins and alignment,
 
 **A finger always gets large sizes.** The compact sizes apply only when the screen is wide and there is a mouse. On a phone or tablet, buttons, tabs, inputs and menu rows are at least 44 high.
 
+## Forms (29 December 2026)
+Every form a donor or visitor fills in uses `forms.tsx`: one white card, a heading for each part with a thin line between parts, two fields to a line on a computer and one on a phone. The bottom bar holds the buttons: back on the left, next step on the right; on a phone they are full width with the next step first. Longer forms show their steps on the left, or as a line on a phone. Inputs and buttons are both 44 high. Sign-in pages are one 420 card. No gradients, patterns or large logos behind a form.
+
+## Front page bands (29 December 2026)
+Deep red with the moving map, then mist, white and mist, then the dark footer with the flag's colours along its top. Bands are solid colours, 40 above and below on a phone and 64 on a computer. Text never sits on bright moving dots.
+
 ## Big visuals to build
 1. **Living blood map.** Kenya's 47 counties. Stock as rising fill, drives as pulsing red dots, moving lines for consignments. Admin, KNBTS, PS.
 2. **Blood type wall.** Eight large bag shapes that fill to the days of stock left, with a wave. Low is marked with a word and an icon.

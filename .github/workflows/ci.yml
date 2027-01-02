@@ -1,7 +1,8 @@
 name: Checks
 # Runs on pull requests, on main, on the branch Render deploys (Render only sees checks made on its own branch), and by hand.
 on: { pull_request: {}, push: { branches: [main, claude/elegant-ride-1xk476] }, workflow_dispatch: {} }
-concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+# A newer push waits for the one before it. Stopping it half-way showed up as a red failure.
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   code:
@@ -26,17 +27,25 @@ jobs:
       - name: Secret scan
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.24.3 git /repo --redact --no-banner
   browser:
+    name: browser (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     services: *db
+    # Each part has a machine of its own. Together they run every test, and a failure in one does not stop the others.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { part: pages 1 of 2, tests: pages --shard=1/2 }
+          - { part: pages 2 of 2, tests: pages --shard=2/2 }
+          - { part: Mkenya, tests: mkenya }
+          - { part: everything else, tests: "", skip: "pages|mkenya" }
+          - { part: inside the website, tests: folder accounts journey, url: "http://localhost:8090/bms" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e -- --trace off
-        env: { WIDTHS: "390,768,1440" }
-      - name: The same system inside the website, under /bms
-        run: npm run e2e -- folder accounts journey --trace off
-        env: { PUBLIC_URL: "http://localhost:8090/bms" }
+      - run: npm run e2e -- ${{ matrix.tests }} --trace off
+        env: { WIDTHS: "390,768,1440", PUBLIC_URL: "${{ matrix.url }}", SKIP: "${{ matrix.skip }}" }

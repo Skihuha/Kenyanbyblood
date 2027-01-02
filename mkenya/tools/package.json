@@ -1,0 +1,1 @@
+{ "name": "mkenya-tools", "private": true, "type": "module", "scripts": { "optimise": "node optimise.mjs" }, "dependencies": { "@gltf-transform/core": "^4.5.1", "@gltf-transform/extensions": "^4.5.1", "@gltf-transform/functions": "^4.5.1", "sharp": "^0.34.0" } }

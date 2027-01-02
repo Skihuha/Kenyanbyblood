@@ -5,7 +5,7 @@ services:
     name: kbbf-bms-test
     runtime: node
     region: frankfurt # nearest to the database in Ireland
-    plan: free # sleeps after 15 quiet minutes; use starter or larger before a live drive
+    plan: free # sleeps after 15 quiet minutes unless db/keep-awake.sql runs; use starter or larger before a live drive
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /healthz

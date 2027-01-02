@@ -23,7 +23,7 @@ export async function boot() {
   return { app, sys, db, cr, client, as, centre, donor, PW, close: async () => { await app.close(); await db.sql.end({ timeout: 1 }); } };
 }
 export const GOOD = { outcome: 'CLEARED', questionnaire_ok: true, hb: 13.5, sys: 120, dia: 80, pulse: 70, weight: 62 };
-export const ANSWERS = { recent_illness: 'no', medication: 'no', surgery: 'no', travel: 'no', infection_history: 'no', tattoo_piercing: 'no' };
+export const ANSWERS = { feeling_well: 'yes', eaten_6h: 'yes', fainted_1y: 'no', pregnant_breastfeeding: 'no', travel_14d: 'no', medication: 'no', skin_needle_3m: 'no', partner_3m: 'no', vaccination_3m: 'no', surgery_treatment_6m: 'no', transfusion_6m: 'no', liver_ever: 'no', long_term_illness: 'no', about: { last_donated: 'never' }, agreed: { donate: true, testing: true, transfusion: true, research: false, photos: false } };
 export const TESTS = ['HIV', 'HEP_B', 'HEP_C', 'SYPHILIS', 'BLOOD_GROUP', 'CROSSMATCH'];
 export type Kit = Awaited<ReturnType<typeof boot>>;
 export async function world(k: Kit) {

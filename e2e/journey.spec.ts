@@ -16,7 +16,9 @@ async function register(p: Page, d: { phone: string; first: string; born: string
   await expect(p.getByText('Step 3 of 4')).toBeVisible(); await p.reload(); await expect(p.getByText('We kept what you typed')).toBeVisible();
   for (const box of await p.getByRole('checkbox').all()) if (/I agree/.test((await box.locator('..').innerText()))) await box.check(); await p.getByLabel('Choose a password').fill('ndizi-tamu-barabara'); await press(p, 'Continue'); await press(p, 'Create my account'); await expect(p.getByText(`Welcome, ${d.first}!`)).toBeVisible();
 }
-const pickAll = async (p: Page) => { const no = p.getByRole('radio', { name: 'No', exact: true }); await expect(no).toHaveCount(6); for (const r of await no.all()) await r.locator('..').click(); };
+/** The whole health form with nothing to worry about: "yes" to the two questions about today, "no" to the rest. */
+const pickAll = async (p: Page, n: number) => { const q = p.getByRole('group').filter({ has: p.getByRole('radio', { name: 'No', exact: true }) }); await expect(q).toHaveCount(n); for (const g of await q.all()) await g.getByRole('radio', { name: /feeling well|eaten in the last/.test(await g.innerText()) ? 'Yes' : 'No', exact: true }).locator('..').click(); };
+const agree = async (p: Page) => { await p.getByLabel('When did you last give blood?').selectOption('Never'); for (const x of [/^My answers are true/, /^My blood will be tested/, /^If my blood is safe/]) await p.getByRole('checkbox', { name: x }).check(); };
 
 test('the national service creates and publishes a drive', async ({ browser }) => {
   const p = await as(browser, 'knbts'); await p.goto('/national/drives'); await p.getByRole('link', { name: 'Create drive' }).first().click();
@@ -32,7 +34,7 @@ test('a new donor registers, pre-registers with the health questions, and sees t
   const p = await as(browser, null); await p.goto('/events'); await p.getByRole('link', { name: new RegExp(DRIVE) }).click(); await press(p, 'Pre-register');
   await p.waitForURL(/register|login/); if (/login/.test(p.url())) await p.getByRole('link', { name: /Become a donor|Join/ }).click();
   await register(p, { phone: PHONE, first: 'Tumaini', born: '1994-05-06', sex: 'M', id: ID, mail: `tumaini.${N}@demo.kbbf.test` }); await p.getByRole('link', { name: 'Continue' }).click();
-  await p.getByRole('radio').and(p.locator(':enabled')).last().locator('..').click(); await press(p, 'Continue'); await pickAll(p); await press(p, 'Continue'); await press(p, 'Confirm my place'); await expect(p.getByText('You are pre-registered!')).toBeVisible();
+  await p.getByRole('radio').and(p.locator(':enabled')).last().locator('..').click(); await press(p, 'Continue'); await pickAll(p, 12); await press(p, 'Continue'); await agree(p); await press(p, 'Continue'); await press(p, 'Confirm my place'); await expect(p.getByText('You are pre-registered!')).toBeVisible();
   await p.goto('/me'); await expect(p.getByRole('heading', { name: 'Coming up' })).toBeVisible(); await expect(p.getByText('lives helped')).toBeVisible(); await expect(p.getByRole('heading', { name: 'Mkenya Damu' })).toBeVisible(); await expect(p.getByText('Pre-register for a drive').first()).toBeVisible(); await expect(p.getByText('Register at the drive').first()).toBeVisible();
   await p.goto('/me/card'); await expect(p.getByAltText('QR code of your donor number')).toBeVisible(); await p.context().storageState({ path: 'e2e/.auth/new.json' });
 });
@@ -40,7 +42,7 @@ test('a new donor registers, pre-registers with the health questions, and sees t
 test('someone at the drive registers on their own phone and joins the queue', async ({ browser }) => {
   const p = await as(browser, null); await p.goto('/at'); await p.locator('li').filter({ hasText: DRIVE }).getByRole('link', { name: /Register at the drive/ }).click(); await p.getByRole('link', { name: /I am new here/ }).click();
   await register(p, { phone: PHONE2, first: 'Amani', born: '1998-09-10', sex: 'F', id: `6${N}3` }); await p.getByRole('link', { name: 'Continue' }).click(); await expect(p).toHaveURL(new RegExp('/at/' + EVENT));
-  await pickAll(p); await press(p, 'Register and get my number'); await expect(p.getByText('You are in the queue')).toBeVisible(); await expect(p.getByText('Your number')).toBeVisible(); await p.context().storageState({ path: 'e2e/.auth/new2.json' });
+  await pickAll(p, 13); await press(p, 'Continue'); await agree(p); await press(p, 'Register and get my number'); await expect(p.getByText('You are in the queue')).toBeVisible(); await expect(p.getByText('Your number')).toBeVisible(); await p.context().storageState({ path: 'e2e/.auth/new2.json' });
 });
 
 const readings = async (p: Page, hb: string) => { await p.getByLabel(/^Haemoglobin/).first().fill(hb); await p.getByLabel(/^Upper blood pressure/).fill('121'); await p.getByLabel(/^Lower blood pressure/).fill('79'); await p.getByLabel(/^Pulse/).fill('70'); await p.getByLabel(/^Weight/).fill('70'); };
@@ -62,7 +64,7 @@ test('the nurse joins, reviews the answers, asks one donor to rest, and clears t
   const here = p.url(), phone = p.context(); await p.close(); p = await phone.newPage(); open.push(p); await p.goto(here); await expect(p.getByRole('heading', { name: DRIVE })).toBeVisible(); await expect(p.getByText(/Offline mode/)).toBeVisible(); await p.getByRole('button', { name: /To collect/ }).click(); await expect(p.getByText('Tumaini Trial').first()).toBeVisible();
   // A walk-in without a phone, still without signal
   await p.getByRole('link', { name: 'Walk-in' }).click(); await p.getByLabel('First name').fill('Zuhura'); await p.getByLabel('Last name').fill('Trial'); await p.getByLabel('ID number').fill(`5${N}2`); await p.getByLabel('Date of birth').fill('1990-02-03'); await p.getByLabel('Sex').selectOption('F'); await p.getByLabel('Phone number').fill(`0712${N}`); await p.getByLabel('County', { exact: true }).selectOption('Kilifi'); await p.getByLabel('Sub-county').selectOption('Kilifi South'); await press(p, 'Continue');
-  await pickAll(p); await p.getByRole('checkbox').check(); await press(p, 'Add to queue'); await press(p, 'Start screening'); await p.getByRole('radio', { name: 'Yes, acceptable' }).locator('..').click(); await readings(p, '13.1'); await press(p, 'Clear to donate'); await p.getByRole('link', { name: 'Next donor' }).click(); await online(p);
+  await pickAll(p, 13); await agree(p); await p.getByRole('checkbox', { name: /^I read this aloud/ }).check(); await press(p, 'Add to queue'); await press(p, 'Start screening'); await p.getByRole('radio', { name: 'Yes, acceptable' }).locator('..').click(); await readings(p, '13.1'); await press(p, 'Clear to donate'); await p.getByRole('link', { name: 'Next donor' }).click(); await online(p);
   await p.goto('/nurse/records'); for (const n of ['Tumaini', 'Zuhura', 'Amani']) await expect(p.getByText(`${n} Trial`).first()).toBeVisible();
 });
 

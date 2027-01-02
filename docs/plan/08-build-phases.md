@@ -118,5 +118,28 @@ Requirements and design: [10-mobilisation-release.md](10-mobilisation-release.md
 
 **Done when** every page that lists drives shows KBBF's own, and practice drives are marked.
 
+## Phase 22 · Front door, forms and the national health form
+- [x] A front page of the system's own, different from the website, with drives, calendar, sign-up, sign-in and staff entry (D28). `e2e/pages.spec.ts`
+- [x] One layout for every donor and sign-in form: titled parts, thin lines, back on the left and the next step on the right. `apps/web/src/forms.tsx`
+- [x] The national donor form, its agreements, and the questions about today asked on the day (D29). `packages/shared/src/rules.unit.test.ts`, `apps/server/test/mobilisation.api.test.ts`, `e2e/journey.spec.ts`
+
+**Done when** a donor can go from the front page to the queue at 390 and 1440 in English and Swahili; an incomplete or unsigned form is refused by the server; no donor page names an illness.
+
+## Phase 23 · Phones, the moving background and numbers as pictures
+- [x] Every visitor and donor page holds at 320 wide (an iPhone set to larger text): name on one line, buttons of one width, no list cut off. `e2e/pages.spec.ts`
+- [x] The moving map of Kenya, on the front page and behind sign-in (D30). `apps/web/src/lights.tsx`
+- [x] The front page's numbers as pictures, and one footer for every visitor and donor page. `apps/web/src/tally.tsx`, `apps/web/src/shell.tsx`
+
+**Done when** the page tests pass at 320, 390, 768 and 1440 with no accessibility faults, and the background stands still for less motion.
+
+## Phase 24 · Mkenya, the 3D character
+- [x] The full character in Blender: face, hair, clothes, skeleton, ten face shapes, six clips, the official logo (D31). `mkenya/blender/mkenya.blend`
+- [x] Small web files, a full and a light one, and a component any page can use. `apps/web/src/mkenya`, `mkenya/docs/README.md`
+- [x] A page to look at her, with her picture where 3D cannot run. `apps/web/src/pages/mkenya.tsx`, `e2e/mkenya.spec.ts`
+- [x] Rebuilt to KBBF's art direction of 1 January 2027: coiled hair, real zip, seams and shoes, a true grip on the card, 13 face shapes, 7 clips, six studio pictures (D32). `mkenya/docs/difference-report.md`, `mkenya/docs/quality-report.md`, `mkenya/renders`
+- [ ] Mkenya Diary itself. Waits for KBBF: where it lives, and the words she says.
+
+**Done when** she loads, moves and changes clip at 320, 390 and 1440, holds still for less motion, and shows her picture without WebGL.
+
 ## If time runs short
 Drop first: map animation, drop journey, waitlist, eligible-again message, commendations, KNBTS push sync. Never drop: audit, discrepancies, offline sync, sign-off rules, donor privacy tests, backups.

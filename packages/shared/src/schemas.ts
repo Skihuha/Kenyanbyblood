@@ -3,7 +3,7 @@ import { BLOOD_TYPES, PHOTOS, ROLES } from './domain.js';
 import { COUNTIES } from './counties.js';
 import { PARTNER_TYPES } from './record.js';
 import { inCounty } from './subcounties.js';
-import { BAG_ID, QUESTIONS, cleanBagId, cleanPhone } from './rules.js';
+import { BAG_ID, EDUCATION, EMPLOYMENT, LAST_DONATED, QUESTIONS, cleanBagId, cleanPhone } from './rules.js';
 
 const text = (max: number, min = 1) => z.string().trim().min(min).max(max);
 export const zDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => !Number.isNaN(Date.parse(d)) && new Date(d + 'T00:00:00Z').toISOString().startsWith(d));
@@ -16,7 +16,11 @@ export const zBag = z.string().transform(cleanBagId).pipe(z.string().regex(BAG_I
 export const zReason = z.string().trim().min(20).max(500);
 const zEmail = z.email().max(254).transform((e) => e.toLowerCase());
 const zAnswer = z.enum(['yes', 'no', 'in_person', 'declined']);
-export const zAnswers = z.object(Object.fromEntries(QUESTIONS.map((q) => [q, zAnswer])) as Record<(typeof QUESTIONS)[number], typeof zAnswer>);
+const keys = <T extends object>(o: T) => z.enum(Object.keys(o) as [keyof T & string, ...(keyof T & string)[]]), short = z.string().trim().max(100).optional();
+/** The visit form. Every part may be missing here; the route checks that it is complete for this donor and this day (`formLeft`). */
+export const zAnswers = z.object({ ...(Object.fromEntries(QUESTIONS.map((q) => [q, zAnswer.optional()])) as Record<(typeof QUESTIONS)[number], z.ZodOptional<typeof zAnswer>>), vaccination_note: z.string().trim().max(200).optional(), illness_note: z.string().trim().max(200).optional(),
+  about: z.object({ last_donated: keys(LAST_DONATED).optional(), times: z.number().int().min(0).max(500).optional(), education: keys(EDUCATION).optional(), employment: keys(EMPLOYMENT).optional(), kin_name: short, kin_phone: short, kin_relation: short, kin_home: short }).optional(),
+  agreed: z.object({ donate: z.literal(true), testing: z.literal(true), transfusion: z.literal(true), research: z.boolean(), photos: z.boolean() }).optional() });
 const zId = z.object({ id_type: z.enum(['NATIONAL_ID', 'PASSPORT']), id_number: z.string().trim().toUpperCase() })
   .refine((v) => (v.id_type === 'NATIONAL_ID' ? /^\d{6,9}$/ : /^[A-Z0-9]{5,15}$/).test(v.id_number), { path: ['id_number'], message: 'id_number' });
 const person = { first_name: text(100), last_name: text(100), date_of_birth: zDate, sex: z.enum(['M', 'F', 'O']), county: zCounty, sub_county: text(100).optional() };

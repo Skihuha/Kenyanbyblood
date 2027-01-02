@@ -35,7 +35,7 @@ export async function build({ live = true } = {}) {
   });
   // The route pattern only: never the address, body or person, because those can carry identity or health data
   app.addHook('onResponse', async (req, reply) => { if (req.url.startsWith('/api/') && !req.url.endsWith('/stream')) req.log.info({ reqId: req.id, m: req.method, r: req.routeOptions.url, s: reply.statusCode, ms: Math.round(reply.elapsedTime) }); });
-  app.get('/healthz', async () => ({ ok: true }));
+  app.get('/healthz', async (req) => { if (req.headers['user-agent']?.startsWith('pg_net')) req.log.info({ keepAwake: true }); return { ok: true }; });   // the database's own visit, see db/keep-awake.sql
   app.get('/readyz', async (_q, reply) => { try { const [b] = await sql`select finished_at>now()-interval '2 minutes' as ok from bms.job_runs where job='heartbeat'`; return reply.code(b?.ok ? 200 : 503).send({ database: true, worker: !!b?.ok }); } catch { return reply.code(503).send({ database: false }); } });
   knbtsApi(app); await mount(app);
 
@@ -47,7 +47,8 @@ export async function build({ live = true } = {}) {
     const f = (t: string) => { if (mayHear(u.role, u.centre_id, t)) reply.raw.write(`data: ${t}\n\n`); }; ears.add(f); const ping = setInterval(() => reply.raw.write(': ping\n\n'), 25_000);
     const recheck = setInterval(async () => { if (!(await readSession(req.cookies[COOKIE], false).catch(() => u))) reply.raw.end(); }, 60_000); req.raw.on('close', () => { ears.delete(f); clearInterval(ping); clearInterval(recheck); });
   });
-  if (existsSync(DIST)) await app.register(statics, { root: DIST, wildcard: true, setHeaders: (r, p) => { r.header('cache-control', /assets/.test(p) ? 'public, max-age=31536000, immutable' : /\/img\//.test(p) ? 'public, max-age=86400' : 'no-cache'); } });
+  // A .bin is already gzipped (Mkenya's 3D files). Naming it so keeps the compressor from touching it.
+  if (existsSync(DIST)) await app.register(statics, { root: DIST, wildcard: true, setHeaders: (r, p) => { r.header('cache-control', /assets/.test(p) ? 'public, max-age=31536000, immutable' : /\/(img|mkenya)\//.test(p) ? 'public, max-age=86400' : 'no-cache'); if (p.endsWith('.bin')) r.header('content-type', 'application/gzip'); } });
   app.setNotFoundHandler((req, reply) => { if (req.url.startsWith('/api/') || req.method !== 'GET' || !existsSync(DIST)) return reply.code(404).send({ code: 'NOT_FOUND', message: 'We could not find that.', action: 'Go back and try again.' }); return reply.header('cache-control', 'no-cache').sendFile('index.html'); });
   app.setErrorHandler((e: any, _q, reply) => reply.code(e.statusCode && e.statusCode < 500 ? e.statusCode : 500).send({ code: 'INVALID', message: 'That request could not be read.', action: 'Refresh the page and try again.' }));
   return app;
